@@ -6,7 +6,7 @@ import type { Crop, Logo as TitleArt, Story } from '#/data/content'
 import { ISK } from '#/data/isk'
 import { LiveCount, LiveDot } from '#/components/live-count'
 import { countOf, trimzCountOf, useIskStats } from '#/lib/isk-stats'
-import { BOOT_HEAD_SCRIPT, bootPossible, useBootActive } from '#/components/boot-state'
+import { BOOT_HEAD_SCRIPT, bootPossible, takeBoot, useBootActive } from '#/components/boot-state'
 import { Logo } from '#/components/logo'
 import { isMuted, play as sfx, setMuted } from '#/lib/sfx'
 import { glideIntoView, glideTo, stopAllGlides } from '#/lib/smooth-scroll'
@@ -178,7 +178,8 @@ function useSmallArt() {
 function StoryHub() {
   const small = useSmallArt()
   const [boot, setBoot] = useState(false)
-  useLayoutEffect(() => setBoot(bootPossible()), [])
+  // Decide the start screen now: on an in-site visit the hub's head script runs before the lazy screen loads and would read as a direct load
+  useLayoutEffect(() => setBoot(bootPossible() && takeBoot() !== 'no'), [])
   const { story, videos } = Route.useLoaderData()
   useEffect(() => rememberYoutubeVideos(videos), [])
   // Themed scrollbars, selection and overscroll for as long as a hub page is mounted (src/lib/hub-theme.ts)
