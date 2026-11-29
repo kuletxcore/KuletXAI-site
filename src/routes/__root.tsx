@@ -32,8 +32,6 @@ export const Route = createRootRoute({
       { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
       { rel: 'icon', href: '/icon-192.png', type: 'image/png', sizes: '192x192' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-      { rel: 'preload', href: '/fonts/x14y24pxHeadUpDaisy.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
-      { rel: 'preload', href: '/fonts/ObelMono.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
     ],
     // Lite graphics, dark surfaces and paused motion, applied before first paint
     scripts: [{ children: PERF_HEAD_SCRIPT }, { children: DARK_HEAD_SCRIPT }, { children: STILL_HEAD_SCRIPT }],

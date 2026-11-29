@@ -1,12 +1,12 @@
 import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
-import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, memo, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { STORIES, TRIMZ, castTrimz, storyPlatform, storyPlatformName, storyUrl, trimzSeriesUrl } from '#/data/content'
 import type { Crop, Logo as TitleArt, Story } from '#/data/content'
 import { ISK } from '#/data/isk'
 import { LiveCount, LiveDot } from '#/components/live-count'
 import { countOf, trimzCountOf, useIskStats } from '#/lib/isk-stats'
-import { BOOT_HEAD_SCRIPT, BootScreen, useBootActive } from '#/components/boot-screen'
+import { BOOT_HEAD_SCRIPT, bootPossible, useBootActive } from '#/components/boot-state'
 import { Logo } from '#/components/site'
 import { isMuted, play as sfx, setMuted } from '#/lib/sfx'
 import { glideIntoView, glideTo, stopAllGlides } from '#/lib/smooth-scroll'
@@ -14,7 +14,6 @@ import { focusScope, moveFocus } from '#/lib/spatial'
 import { PAD_LABEL, useGamepad } from '#/lib/gamepad'
 import { KeyLabel } from '#/components/pad-glyph'
 import { PlatformChip, PlatformIcon, type Platform } from '#/components/platform'
-import { ShareCard } from '#/components/share-card'
 import { CardIcon, ChevronLeft, Clock, HomeIcon, PadIcon, PlayIcon, ShareButton, SoundMenu, YtIcon } from '#/components/hub-chrome'
 import { siteOrigin } from '#/lib/origin'
 import { jsonLd, storyJsonLd } from '#/lib/machine'
@@ -29,7 +28,6 @@ import type { Track } from '#/data/music'
 import type { PadButton, PadKind } from '#/lib/gamepad'
 import { YT_CHANNEL_URL, loadYoutubeVideos, rememberYoutubeVideos, storyOfVideo, videoFrom, videoKind, ytEmbedUrl, ytThumb, ytWatchUrl } from '#/data/youtube'
 import type { YtVideo } from '#/data/youtube'
-import { MotionConfig } from 'motion/react'
 import type { IskCast, IskMedia } from '#/data/isk'
 
 const ALL_TRACKS: Track[] = [...Object.values(STORY_MUSIC), ...Object.values(SERIES_MUSIC)]
@@ -60,7 +58,6 @@ export const Route = createFileRoute('/stories/$slug')({
     links: [
       { rel: 'preload', href: '/sfx/ps5-startup.mp3', as: 'audio' },
       ...(loaderData ? [{ rel: 'alternate', type: 'text/markdown', href: `/stories/${loaderData.story.slug}.md`, title: 'Markdown' }] : []),
-      { rel: 'preload', href: '/brand/kuletxai-1200.webp', as: 'image' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       {
@@ -160,7 +157,14 @@ function stickScroll(dy: number) {
   if (page && canScroll(page, dy)) window.scrollBy({ top: dy, behavior: 'instant' })
 }
 
+// The start screen and its motion library load only on a visit that can still show it
+// The poster maker draws on a canvas from its own module, fetched when a card is asked for
+const ShareCard = lazy(() => import('#/components/share-card').then((m) => ({ default: m.ShareCard })))
+const BootScreen = lazy(() => import('#/components/boot-screen').then((m) => ({ default: m.LazyBootScreen })))
+
 function StoryHub() {
+  const [boot, setBoot] = useState(false)
+  useLayoutEffect(() => setBoot(bootPossible()), [])
   const { story, videos } = Route.useLoaderData()
   useEffect(() => rememberYoutubeVideos(videos), [])
   // Themed scrollbars, selection and overscroll for as long as a hub page is mounted (src/lib/hub-theme.ts)
@@ -188,7 +192,10 @@ function StoryHub() {
   // Backdrops worth loading now: each tab's current item (so a tab switch is instant), plus the visible tab's neighbours.
   // Once the hub settles, all story and series art too (it's small), so a fast swipe never lands on an empty background
   // YouTube thumbnails are large, so a hidden YouTube tab waits for the hub to settle
+  // Lite graphics load only the backdrop on screen: a slow phone pays for one picture, not every world's
+  const lite = useLite()
   const warm = (t: HubTab, i: number, cur: number) =>
+    lite ? tab === t && i === cur :
     (i === cur && (t !== 'youtube' || tab === t || settled)) ||
     (tab === t && Math.abs(i - cur) <= (settled ? 2 : 1)) ||
     (settled && t !== 'youtube')
@@ -566,8 +573,12 @@ function StoryHub() {
   }, [])
 
   return (
-    <MotionConfig reducedMotion="user">
-    <BootScreen />
+    <>
+    {boot && (
+        <Suspense fallback={null}>
+          <BootScreen />
+        </Suspense>
+      )}
     <div className="ps5">
       {/* Backdrops for every item, crossfaded by toggling is-active */}
       <div className="ps5-backdrop" data-dir={bg.current.dir < 0 ? 'prev' : 'next'} aria-hidden>
@@ -715,12 +726,14 @@ function StoryHub() {
         </section>
 
         {share && (
-          <ShareCard
-            story={story}
-            series={tab === 'series' ? activeSeries : undefined}
-            video={tab === 'youtube' ? activeVideo : undefined}
-            onClose={() => setShare(false)}
-          />
+          <Suspense fallback={null}>
+            <ShareCard
+              story={story}
+              series={tab === 'series' ? activeSeries : undefined}
+              video={tab === 'youtube' ? activeVideo : undefined}
+              onClose={() => setShare(false)}
+            />
+          </Suspense>
         )}
 
         {modal && (
@@ -735,7 +748,7 @@ function StoryHub() {
         <BottomBar onPrev={() => step(-1)} onNext={() => step(1)} onPrimary={primary} toggleTab={() => cycleTab(1)} pad={pad} tab={tab} canEnter={canEnter} inSub={subIdx !== null} section={section} />
       </div>
     </div>
-    </MotionConfig>
+    </>
   )
 }
 
@@ -773,8 +786,9 @@ function useHubSettled() {
       clearTimeout(timer)
     }
   }, [])
+  const lite = useLite()
   useEffect(() => {
-    if (!settled) return
+    if (!settled || lite) return
     // Title logos and platform wordmarks: fetched and decoded ahead, so they appear with the text, not after it
     const srcs = [...STORIES, ...TRIMZ].flatMap((x) => (x.logo ? [x.logo.src] : []))
     for (const src of [...srcs, '/brand/isk-wordmark-360.webp', '/brand/trimz-wordmark-320.webp']) {
@@ -783,7 +797,7 @@ function useHubSettled() {
       img.src = src
       void img.decode().catch(() => {})
     }
-  }, [settled])
+  }, [settled, lite])
   return settled
 }
 
@@ -819,10 +833,15 @@ const Backdrop = memo(function Backdrop({
   const focus = { objectPosition: `${crop?.x ?? 50}% ${crop?.y ?? 20}%` }
   const [artSrc, setArtSrc] = useState(src)
   useEffect(() => setArtSrc(src), [src])
-  const [wanted, setWanted] = useState(() => active || warm)
-  if ((active || warm) && !wanted) setWanted(true)
-  // Lite graphics: the still image only
+  // The server renders only the active backdrop: it can't know Lite, and warmed layers in the HTML would download
+  // before the page could drop them. Warmed ones join after mount, full graphics only
   const lite = useLite()
+  const [wanted, setWanted] = useState(active)
+  if (active && !wanted) setWanted(true)
+  useEffect(() => {
+    if (warm && !lite) setWanted(true)
+  }, [warm, lite])
+  // Lite graphics: the still image only
   const video = lite ? undefined : videoSrc
   // Phones and tablets get the glow from a tiny pre-blurred image too: a live 36px blur at 3x pixel density
   // redrew a whole screen of blur on every switch
@@ -893,7 +912,8 @@ const Backdrop = memo(function Backdrop({
   const webm = video?.replace(/\.mp4(?=\?|$)/, '.webm')
   const loadFull = !!video && !!plan?.full && (stage >= 1 || !plan.preview)
 
-  if (!wanted) return <div className="ps5-layer" />
+  // Lite: only the backdrop on screen holds its pictures, even one warmed before Lite was known
+  if (!wanted || (lite && !active)) return <div className="ps5-layer" />
   return (
     <div className={`ps5-layer ${active ? 'is-active' : ''}`}>
       {/* The same soft glow either way; the small one is a ~500-byte pre-blurred image scaled up with no filter */}
@@ -1266,7 +1286,7 @@ function TopBar({
         <div className="flex items-center gap-4 md:gap-5">
           <SoundMenu nowPlaying={nowPlaying} />
           <Link to="/" aria-label="KuletXAI home" className="shrink-0 transition-transform hover:scale-[1.03]">
-            <Logo className="h-8 md:h-9" />
+            <Logo className="h-8 md:h-9" sizes="110px" />
           </Link>
           <Clock />
         </div>
