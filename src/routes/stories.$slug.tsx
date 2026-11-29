@@ -1,12 +1,12 @@
 import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
-import { Suspense, lazy, memo, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Component, Suspense, lazy, memo, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { STORIES, TRIMZ, castTrimz, storyPlatform, storyPlatformName, storyUrl, trimzSeriesUrl } from '#/data/content'
 import type { Crop, Logo as TitleArt, Story } from '#/data/content'
 import { ISK } from '#/data/isk'
 import { LiveCount, LiveDot } from '#/components/live-count'
 import { countOf, trimzCountOf, useIskStats } from '#/lib/isk-stats'
-import { BOOT_HEAD_SCRIPT, bootPossible, takeBoot, useBootActive } from '#/components/boot-state'
+import { BOOT_HEAD_SCRIPT, bootPossible, setBootActive, takeBoot, useBootActive } from '#/components/boot-state'
 import { Logo } from '#/components/logo'
 import { isMuted, play as sfx, setMuted } from '#/lib/sfx'
 import { glideIntoView, glideTo, stopAllGlides } from '#/lib/smooth-scroll'
@@ -21,7 +21,7 @@ import { writeSave } from '#/lib/save-state'
 import { HUB_HEAD_SCRIPT, useHubTheme } from '#/lib/hub-theme'
 import { useLite, watchFrameRate } from '#/lib/perf'
 import { liteHint, smallSrc } from '#/lib/lite-hint'
-import { holdForMedia, playOst, setMusic, stopOst, useOstState, useWantedMusic } from '#/lib/music'
+import { holdForMedia, holdMusic, playOst, setMusic, stopOst, useOstState, useWantedMusic } from '#/lib/music'
 import { OSTS } from '#/data/ost'
 import { TROPHIES } from '#/data/trophies'
 import { SERIES_MUSIC, STORY_MUSIC } from '#/data/music'
@@ -58,6 +58,7 @@ export const Route = createFileRoute('/stories/$slug')({
     ],
     links: [
       { rel: 'preload', href: '/sfx/ps5-startup.mp3', as: 'audio' },
+      { rel: 'preload', href: '/brand/kuletxai-1200.webp', as: 'image' },
       ...(loaderData ? [{ rel: 'alternate', type: 'text/markdown', href: `/stories/${loaderData.story.slug}.md`, title: 'Markdown' }] : []),
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
@@ -161,6 +162,21 @@ function stickScroll(dy: number) {
 // The start screen and its motion library load only on a visit that can still show it
 // The poster maker draws on a canvas from its own module, fetched when a card is asked for
 const ShareCard = lazy(() => import('#/components/share-card').then((m) => ({ default: m.ShareCard })))
+/** If the start screen's chunk fails, open the page instead of leaving it blacked out. */
+class BootGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    document.documentElement.classList.remove('kx-boot')
+    setBootActive(false)
+    holdMusic(false)
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
 const BootScreen = lazy(() => import('#/components/boot-screen').then((m) => ({ default: m.LazyBootScreen })))
 
 // Backdrops that ship a 540px copy for Lite
@@ -179,7 +195,15 @@ function StoryHub() {
   const small = useSmallArt()
   const [boot, setBoot] = useState(false)
   // Decide the start screen now: on an in-site visit the hub's head script runs before the lazy screen loads and would read as a direct load
-  useLayoutEffect(() => setBoot(bootPossible() && takeBoot() !== 'no'), [])
+  useLayoutEffect(() => {
+    const on = bootPossible() && takeBoot() !== 'no'
+    setBoot(on)
+    // Hold the hub's media from now, not from when the lazy screen arrives
+    if (on) {
+      setBootActive(true)
+      holdMusic(true)
+    }
+  }, [])
   const { story, videos } = Route.useLoaderData()
   useEffect(() => rememberYoutubeVideos(videos), [])
   // Themed scrollbars, selection and overscroll for as long as a hub page is mounted (src/lib/hub-theme.ts)
@@ -590,9 +614,11 @@ function StoryHub() {
   return (
     <>
     {boot && (
-        <Suspense fallback={null}>
-          <BootScreen />
-        </Suspense>
+        <BootGuard>
+          <Suspense fallback={null}>
+            <BootScreen />
+          </Suspense>
+        </BootGuard>
       )}
     <div className="ps5">
       {/* Backdrops for every item, crossfaded by toggling is-active */}
