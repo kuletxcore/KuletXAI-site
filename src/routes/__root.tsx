@@ -10,6 +10,9 @@ import { ControlsSheet } from '#/components/controls-sheet'
 const DESCRIPTION =
   'KuletXAI: interactive AI stories on IsekaiZero and KageSekai, series on Trimz and videos on YouTube.'
 
+// Full mode preloads the two faces the first screen sets; Lite lets them arrive after the CSS on a slow line
+const FONT_PRELOAD_SCRIPT = `try{if(!document.documentElement.classList.contains('kx-lite'))['/fonts/x14y24pxHeadUpDaisy.woff2','/fonts/ObelMono.woff2'].forEach(function(h){var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='anonymous';l.href=h;document.head.appendChild(l)})}catch(e){}`
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -32,11 +35,9 @@ export const Route = createRootRoute({
       { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
       { rel: 'icon', href: '/icon-192.png', type: 'image/png', sizes: '192x192' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-      { rel: 'preload', href: '/fonts/x14y24pxHeadUpDaisy.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
-      { rel: 'preload', href: '/fonts/ObelMono.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
     ],
     // Lite graphics, dark surfaces and paused motion, applied before first paint
-    scripts: [{ children: PERF_HEAD_SCRIPT }, { children: DARK_HEAD_SCRIPT }, { children: STILL_HEAD_SCRIPT }],
+    scripts: [{ children: PERF_HEAD_SCRIPT }, { children: FONT_PRELOAD_SCRIPT }, { children: DARK_HEAD_SCRIPT }, { children: STILL_HEAD_SCRIPT }],
   }),
   shellComponent: RootDocument,
   errorComponent: RootError,

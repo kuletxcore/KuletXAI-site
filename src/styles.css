@@ -1297,6 +1297,10 @@ html.kx-lite .ps5-boot-dots { animation: none; }
   animation: none;
   will-change: auto;
 }
+/* Lite drops the poster wall: its lazy images are never fetched while hidden */
+.kx-lite .kx-wall {
+  display: none;
+}
 .kx-lite .ps5-glass {
   background: rgba(14, 16, 22, 0.9);
 }

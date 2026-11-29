@@ -25,18 +25,26 @@ const decoding: Partial<Record<Sfx, Promise<AudioBuffer | null>>> = {}
 // Start downloading the sound files as soon as the page loads, so the very
 // first tap already has the real sound (decoding waits for the AudioContext).
 const bytes: Partial<Record<Sfx, Promise<ArrayBuffer | null>>> = {}
-if (typeof window !== 'undefined') {
+function fetchSamples() {
   for (const [name, url] of Object.entries(FILES) as [Sfx, string][]) {
-    bytes[name] = fetch(url)
+    bytes[name] ??= fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .catch(() => null)
   }
+}
+if (typeof window !== 'undefined') {
+  // Lite waits for the first touch or key: on a slow line these 110 KB would compete with the page itself
+  if (document.documentElement.classList.contains('kx-lite')) {
+    const go = () => fetchSamples()
+    for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, go, { once: true, capture: true, passive: true })
+  } else fetchSamples()
 }
 let loading = false
 
 function loadSamples(c: AudioContext) {
   if (loading) return
   loading = true
+  fetchSamples()
   for (const name of Object.keys(FILES) as Sfx[]) {
     decoding[name] = (bytes[name] ?? Promise.resolve(null))
       .then((b) => (b ? c.decodeAudioData(b) : null))

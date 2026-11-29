@@ -4,13 +4,15 @@ import { audioContext, isMuted } from '#/lib/sfx'
 import { holdMusic } from '#/lib/music'
 import { isLite, useLite } from '#/lib/perf'
 import { runSting } from '#/components/boot-sting'
+import { SESSION_KEY, STARTUP_SRC, STING_SRC } from '#/lib/boot-head'
+
+export { BOOT_HEAD_SCRIPT } from '#/lib/boot-head'
 
 /**
  * Console-style start screen, once per browser session (never on a reload; any key or click skips it).
  * A direct /stories link powers on like the console: KX mark, "Click to continue", the burst, then the intro and startup sound.
  */
 
-const SESSION_KEY = 'kx_boot_seen'
 const FADE_IN = 2.2
 const HOLD_UNTIL_MS = 6000
 const FADE_OUT = 1.5
@@ -20,8 +22,6 @@ const FAST_CURTAIN = 0.3
 const EASE = [0.4, 0, 0.2, 1] as const
 const MARK_MS = 1500 // KX mark on black, like the console logo at power-on
 
-const STING_SRC = '/sfx/ps5-continue.mp3'
-const STARTUP_SRC = '/sfx/ps5-startup.mp3'
 // The burst is timed from the moment the continue sound reaches 0.094s in (the
 // file opens with a little silence), so playback starts there
 const STING_SKIP = 0.094
@@ -36,9 +36,6 @@ type BootMode = 'direct' | 'nav' | 'no'
 /** Set once per page load so a hydration remount does not drop the direct-load screen. */
 let bootMode: BootMode | null = null
 
-/** Inline script for <head>. On a direct load it blacks the page out before first paint,
- * preloads the KX mark, and starts downloading both sounds so the press has them ready. */
-export const BOOT_HEAD_SCRIPT = `try{if(typeof window.__kxBoot!=='boolean'){var n=performance.getEntriesByType('navigation')[0];window.__kxBoot=!sessionStorage.getItem('${SESSION_KEY}')&&!(n&&n.type==='reload');if(window.__kxBoot){document.documentElement.classList.add('kx-boot');window.__kxBootDirect=true;var l=document.createElement('link');l.rel='preload';l.as='image';l.href='/brand/kx-mark.webp';document.head.appendChild(l);if(localStorage.getItem('kx_sound')!=='off'){var b=window.__kxBootBytes={};['${STING_SRC}','${STARTUP_SRC}'].forEach(function(u){b[u]=fetch(u,{priority:'low'}).then(function(r){return r.ok?r.arrayBuffer():null}).catch(function(){return null})})}}}}catch(e){}`
 
 declare global {
   interface Window {

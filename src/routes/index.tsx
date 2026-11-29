@@ -178,6 +178,7 @@ function PosterWall() {
                 alt=""
                 width={300}
                 height={400}
+                loading="lazy"
                 decoding="async"
                 fetchPriority="low"
                 className="size-32 shrink-0 rounded-sm object-cover sm:size-40"
@@ -348,7 +349,7 @@ function Stories() {
                     width={600}
                     height={800}
                     alt={`Cover art for ${s.title}`}
-                    loading={i < 3 ? 'eager' : 'lazy'}
+                    loading="lazy"
                     className="h-full w-full object-cover"
                   />
                   {COVER_VIDEOS[s.slug] && <CoverVideo src={COVER_VIDEOS[s.slug]} play={playing(i)} />}
