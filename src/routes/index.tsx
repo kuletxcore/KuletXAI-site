@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, use, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Footer, Header, SectionHead } from '#/components/site'
 import { ContinueBand } from '#/components/continue-band'
@@ -46,7 +47,34 @@ function DeferredDealer() {
   return <section id="dealer" ref={ref} className="min-h-[720px] scroll-mt-16 border-b border-line" aria-label="The World Dealer" />
 }
 
+// Lite hydrates the sections below the hero one idle slot at a time. While a section waits, React keeps the
+// server's HTML on screen, so nothing blanks; the first load is several short tasks instead of one long one
+const waits: Promise<void>[] = []
+function idleTurn(n: number): Promise<void> {
+  const prev: Promise<void> = n > 0 ? idleTurn(n - 1) : Promise.resolve()
+  return (waits[n] ??= prev.then(
+    () => new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 1500 }) : setTimeout(r, 60))),
+  ))
+}
+let hydrated = false
+function HydrateLater({ turn }: { turn: number }) {
+  if (!hydrated && typeof window !== 'undefined' && document.documentElement.classList.contains('kx-lite')) use(idleTurn(turn))
+  return null
+}
+function Later({ turn, children }: { turn: number; children: ReactNode }) {
+  return (
+    <Suspense fallback={null}>
+      <HydrateLater turn={turn} />
+      {children}
+    </Suspense>
+  )
+}
+
 function Home() {
+  useEffect(() => {
+    // Client navigations back to the home page render at once
+    void Promise.all(waits).then(() => (hydrated = true))
+  }, [])
   return (
     <div className="crt min-h-screen">
       <Header />
@@ -55,12 +83,20 @@ function Home() {
       <main>
         <Hero />
         <ContinueBand />
-        <Stories />
+        <Later turn={0}>
+          <Stories />
+        </Later>
         <DeferredDealer />
-        <Trimz />
-        <Channels />
+        <Later turn={1}>
+          <Trimz />
+        </Later>
+        <Later turn={2}>
+          <Channels />
+        </Later>
       </main>
-      <Footer />
+      <Later turn={3}>
+        <Footer />
+      </Later>
     </div>
   )
 }
@@ -157,6 +193,7 @@ function Hero() {
 // The worlds drift behind the hero, so the first screen shows the stories instead of an empty grid
 function PosterWall() {
   const wall = useRef<HTMLDivElement>(null)
+  const lite = useLite()
   useEffect(() => {
     const el = wall.current
     if (!el || !('IntersectionObserver' in window)) return
@@ -164,6 +201,8 @@ function PosterWall() {
     io.observe(el)
     return () => io.disconnect()
   }, [])
+  // Lite drops the wall's 84 images from the page once it hydrates (CSS already hides it before then)
+  if (lite) return null
   const art = STORIES.map((s) => s.tile ?? s.cover)
   const rows = [art, [...art.slice(3), ...art.slice(0, 3)], [...art.slice(5), ...art.slice(0, 5)]]
   return (
@@ -178,6 +217,7 @@ function PosterWall() {
                 alt=""
                 width={300}
                 height={400}
+                loading="lazy"
                 decoding="async"
                 fetchPriority="low"
                 className="size-32 shrink-0 rounded-sm object-cover sm:size-40"
@@ -249,6 +289,9 @@ function CoverVideo({ src, play }: { src: string; play: boolean }) {
 
 function Stories() {
   const live = useIskStats()
+  // The server sends the 420px covers; full mode offers the sharp ones once it has hydrated, Lite keeps the small
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const shelf = useRef<HTMLUListElement>(null)
   const [at, setAt] = useState(0)
   const total = STORIES.length + 1
@@ -257,6 +300,7 @@ function Stories() {
   const mostPlayed = topBy('messages').slug
   const mostSaved = topBy('saves').slug
   const lite = useLite()
+  const sharp = mounted && !lite
   const [hot, setHot] = useState<number | null>(null)
   const [shelfLive, setShelfLive] = useState(false)
   const [motionOk, setMotionOk] = useState(false)
@@ -342,13 +386,13 @@ function Stories() {
               >
                 <div className="cover relative aspect-[3/4] overflow-hidden border-b border-line">
                   <img
-                    src={s.cover}
-                    srcSet={`${small(s.cover)} 420w, ${s.cover} 900w`}
-                    sizes="(min-width: 640px) 350px, 80vw"
+                    src={small(s.cover)}
+                    srcSet={sharp ? `${small(s.cover)} 420w, ${s.cover} 900w` : undefined}
+                    sizes={sharp ? '(min-width: 640px) 350px, 80vw' : undefined}
                     width={600}
                     height={800}
                     alt={`Cover art for ${s.title}`}
-                    loading={i < 3 ? 'eager' : 'lazy'}
+                    loading="lazy"
                     className="h-full w-full object-cover"
                   />
                   {COVER_VIDEOS[s.slug] && <CoverVideo src={COVER_VIDEOS[s.slug]} play={playing(i)} />}

@@ -1297,6 +1297,15 @@ html.kx-lite .ps5-boot-dots { animation: none; }
   animation: none;
   will-change: auto;
 }
+/* Lite lays out only the shelf cards on screen; the rest keep their size and wait */
+.kx-lite #stories li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 18rem auto 34rem;
+}
+/* Lite drops the poster wall: its lazy images are never fetched while hidden */
+.kx-lite .kx-wall {
+  display: none;
+}
 .kx-lite .ps5-glass {
   background: rgba(14, 16, 22, 0.9);
 }
