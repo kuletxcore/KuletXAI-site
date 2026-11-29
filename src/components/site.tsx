@@ -3,16 +3,16 @@ import { LINKS } from '#/data/content'
 import { openControls } from '#/components/controls-sheet'
 import { openFinder } from '#/components/world-finder'
 
-export function Logo({ className = 'h-8', lazy = false }: { className?: string; lazy?: boolean }) {
-  return <img src="/brand/kuletxai-480.webp" srcSet="/brand/kuletxai-480.webp 480w, /brand/kuletxai-1200.webp 1200w" sizes="150px" alt="KuletXAI" width={480} height={165} loading={lazy ? 'lazy' : undefined} className={`w-auto ${className}`} />
-}
+import { Logo } from '#/components/logo'
+
+export { Logo }
 
 export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-void/85 backdrop-blur">
       <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <Link to="/" aria-label="KuletXAI home" className="flex min-h-11 shrink-0 items-center transition-transform hover:scale-[1.03]">
-          <Logo className="h-9 sm:h-10" />
+          <Logo className="h-9 sm:h-10" sizes="150px" />
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1 font-gamer text-xs uppercase sm:gap-2 sm:text-sm">
           <button

@@ -1,27 +1,26 @@
 import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
-import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, memo, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { STORIES, TRIMZ, castTrimz, storyPlatform, storyPlatformName, storyUrl, trimzSeriesUrl } from '#/data/content'
 import type { Crop, Logo as TitleArt, Story } from '#/data/content'
 import { ISK } from '#/data/isk'
 import { LiveCount, LiveDot } from '#/components/live-count'
 import { countOf, trimzCountOf, useIskStats } from '#/lib/isk-stats'
-import { BootScreen, useBootActive } from '#/components/boot-screen'
-import { BOOT_HEAD_SCRIPT } from '#/lib/boot-head'
-import { Logo } from '#/components/site'
+import { BOOT_HEAD_SCRIPT, bootPossible, useBootActive } from '#/components/boot-state'
+import { Logo } from '#/components/logo'
 import { isMuted, play as sfx, setMuted } from '#/lib/sfx'
 import { glideIntoView, glideTo, stopAllGlides } from '#/lib/smooth-scroll'
 import { focusScope, moveFocus } from '#/lib/spatial'
 import { PAD_LABEL, useGamepad } from '#/lib/gamepad'
 import { KeyLabel } from '#/components/pad-glyph'
 import { PlatformChip, PlatformIcon, type Platform } from '#/components/platform'
-import { ShareCard } from '#/components/share-card'
 import { CardIcon, ChevronLeft, Clock, HomeIcon, PadIcon, PlayIcon, ShareButton, SoundMenu, YtIcon } from '#/components/hub-chrome'
 import { siteOrigin } from '#/lib/origin'
 import { jsonLd, storyJsonLd } from '#/lib/machine'
 import { writeSave } from '#/lib/save-state'
 import { HUB_HEAD_SCRIPT, useHubTheme } from '#/lib/hub-theme'
 import { useLite, watchFrameRate } from '#/lib/perf'
+import { liteHint, smallSrc } from '#/lib/lite-hint'
 import { holdForMedia, playOst, setMusic, stopOst, useOstState, useWantedMusic } from '#/lib/music'
 import { OSTS } from '#/data/ost'
 import { TROPHIES } from '#/data/trophies'
@@ -30,7 +29,6 @@ import type { Track } from '#/data/music'
 import type { PadButton, PadKind } from '#/lib/gamepad'
 import { YT_CHANNEL_URL, loadYoutubeVideos, rememberYoutubeVideos, storyOfVideo, videoFrom, videoKind, ytEmbedUrl, ytThumb, ytWatchUrl } from '#/data/youtube'
 import type { YtVideo } from '#/data/youtube'
-import { MotionConfig } from 'motion/react'
 import type { IskCast, IskMedia } from '#/data/isk'
 
 const ALL_TRACKS: Track[] = [...Object.values(STORY_MUSIC), ...Object.values(SERIES_MUSIC)]
@@ -49,7 +47,7 @@ export const Route = createFileRoute('/stories/$slug')({
     const story = STORIES.find((s) => s.slug === params.slug)
     if (!story) throw notFound()
     const videos = await loadYoutubeVideos()
-    return { story, videos }
+    return { story, videos, liteHint: liteHint() }
   },
   head: ({ loaderData }) => ({
     scripts: [
@@ -61,7 +59,6 @@ export const Route = createFileRoute('/stories/$slug')({
     links: [
       { rel: 'preload', href: '/sfx/ps5-startup.mp3', as: 'audio' },
       ...(loaderData ? [{ rel: 'alternate', type: 'text/markdown', href: `/stories/${loaderData.story.slug}.md`, title: 'Markdown' }] : []),
-      { rel: 'preload', href: '/brand/kuletxai-1200.webp', as: 'image' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       {
@@ -161,7 +158,27 @@ function stickScroll(dy: number) {
   if (page && canScroll(page, dy)) window.scrollBy({ top: dy, behavior: 'instant' })
 }
 
+// The start screen and its motion library load only on a visit that can still show it
+// The poster maker draws on a canvas from its own module, fetched when a card is asked for
+const ShareCard = lazy(() => import('#/components/share-card').then((m) => ({ default: m.ShareCard })))
+const BootScreen = lazy(() => import('#/components/boot-screen').then((m) => ({ default: m.LazyBootScreen })))
+
+// Backdrops that ship a 540px copy for Lite
+const SMALL_ART = /^\/(covers\/\d\.webp|trimz\/(acolytes|wristbound)\.webp)/
+
+/** Lite pictures: what the server rendered until mount (from the kx_lite cookie), then the live setting. */
+function useSmallArt() {
+  const hint = Route.useLoaderData().liteHint
+  const lite = useLite()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  return mounted ? lite : hint
+}
+
 function StoryHub() {
+  const small = useSmallArt()
+  const [boot, setBoot] = useState(false)
+  useLayoutEffect(() => setBoot(bootPossible()), [])
   const { story, videos } = Route.useLoaderData()
   useEffect(() => rememberYoutubeVideos(videos), [])
   // Themed scrollbars, selection and overscroll for as long as a hub page is mounted (src/lib/hub-theme.ts)
@@ -189,7 +206,10 @@ function StoryHub() {
   // Backdrops worth loading now: each tab's current item (so a tab switch is instant), plus the visible tab's neighbours.
   // Once the hub settles, all story and series art too (it's small), so a fast swipe never lands on an empty background
   // YouTube thumbnails are large, so a hidden YouTube tab waits for the hub to settle
+  // Lite graphics load only the backdrop on screen: a slow phone pays for one picture, not every world's
+  const lite = useLite()
   const warm = (t: HubTab, i: number, cur: number) =>
+    lite ? tab === t && i === cur :
     (i === cur && (t !== 'youtube' || tab === t || settled)) ||
     (tab === t && Math.abs(i - cur) <= (settled ? 2 : 1)) ||
     (settled && t !== 'youtube')
@@ -567,16 +587,20 @@ function StoryHub() {
   }, [])
 
   return (
-    <MotionConfig reducedMotion="user">
-    <BootScreen />
+    <>
+    {boot && (
+        <Suspense fallback={null}>
+          <BootScreen />
+        </Suspense>
+      )}
     <div className="ps5">
       {/* Backdrops for every item, crossfaded by toggling is-active */}
       <div className="ps5-backdrop" data-dir={bg.current.dir < 0 ? 'prev' : 'next'} aria-hidden>
         {STORIES.map((s, i) => (
-          <Backdrop key={s.slug} src={s.cover} crop={s.crop} video={ISK[s.slug]?.videoCover} active={tab === 'stories' && i === storyIdx} warm={warm('stories', i, storyIdx)} />
+          <Backdrop key={s.slug} src={s.cover} crop={s.crop} video={ISK[s.slug]?.videoCover} small={small} active={tab === 'stories' && i === storyIdx} warm={warm('stories', i, storyIdx)} />
         ))}
         {TRIMZ.map((t, i) => (
-          <Backdrop key={t.slug} src={t.poster} crop={t.crop} video={t.video} active={tab === 'series' && i === seriesIdx} warm={warm('series', i, seriesIdx)} />
+          <Backdrop key={t.slug} src={t.poster} crop={t.crop} video={t.video} small={small} active={tab === 'series' && i === seriesIdx} warm={warm('series', i, seriesIdx)} />
         ))}
         {videos.map((v, i) => (
           <Backdrop key={v.id} src={ytThumb(v.id, 'maxresdefault')} fallbackSrc={ytThumb(v.id, 'hqdefault')} blurSrc={ytThumb(v.id)} softSrc={ytThumb(v.id, 'default')} active={tab === 'youtube' && i === ytIdx} warm={warm('youtube', i, ytIdx)} />
@@ -607,7 +631,7 @@ function StoryHub() {
                       aria-label={s.title}
                       className="block h-full w-full"
                     >
-                      <img src={s.tile ?? s.cover} alt="" />
+                      <img src={s.tile && small ? smallSrc(s.tile, 240) : (s.tile ?? s.cover)} alt="" />
                     </Link>
                   </Tile>
                 ))
@@ -641,7 +665,7 @@ function StoryHub() {
                       aria-label={t.title}
                       className="block h-full w-full"
                     >
-                      <img src={t.tile ?? t.poster} alt="" />
+                      <img src={t.tile && small ? smallSrc(t.tile, 240) : (t.tile ?? t.poster)} alt="" />
                     </button>
                   </Tile>
                 ))}
@@ -716,12 +740,14 @@ function StoryHub() {
         </section>
 
         {share && (
-          <ShareCard
-            story={story}
-            series={tab === 'series' ? activeSeries : undefined}
-            video={tab === 'youtube' ? activeVideo : undefined}
-            onClose={() => setShare(false)}
-          />
+          <Suspense fallback={null}>
+            <ShareCard
+              story={story}
+              series={tab === 'series' ? activeSeries : undefined}
+              video={tab === 'youtube' ? activeVideo : undefined}
+              onClose={() => setShare(false)}
+            />
+          </Suspense>
         )}
 
         {modal && (
@@ -736,7 +762,7 @@ function StoryHub() {
         <BottomBar onPrev={() => step(-1)} onNext={() => step(1)} onPrimary={primary} toggleTab={() => cycleTab(1)} pad={pad} tab={tab} canEnter={canEnter} inSub={subIdx !== null} section={section} />
       </div>
     </div>
-    </MotionConfig>
+    </>
   )
 }
 
@@ -774,8 +800,9 @@ function useHubSettled() {
       clearTimeout(timer)
     }
   }, [])
+  const lite = useLite()
   useEffect(() => {
-    if (!settled) return
+    if (!settled || lite) return
     // Title logos and platform wordmarks: fetched and decoded ahead, so they appear with the text, not after it
     const srcs = [...STORIES, ...TRIMZ].flatMap((x) => (x.logo ? [x.logo.src] : []))
     for (const src of [...srcs, '/brand/isk-wordmark-360.webp', '/brand/trimz-wordmark-320.webp']) {
@@ -784,7 +811,7 @@ function useHubSettled() {
       img.src = src
       void img.decode().catch(() => {})
     }
-  }, [settled])
+  }, [settled, lite])
   return settled
 }
 
@@ -798,6 +825,7 @@ const softOf = (src: string) => (src.startsWith('/') ? `/soft/${src.slice(1).rep
 const Backdrop = memo(function Backdrop({
   src,
   fallbackSrc,
+  small,
   blurSrc,
   softSrc,
   video: videoSrc,
@@ -807,6 +835,8 @@ const Backdrop = memo(function Backdrop({
 }: {
   src: string
   fallbackSrc?: string
+  /** Lite on a phone-sized file (a 540px copy beside the original) */
+  small?: boolean
   blurSrc?: string
   softSrc?: string
   video?: string
@@ -818,17 +848,23 @@ const Backdrop = memo(function Backdrop({
 }) {
   // The old single crop was `center 20%`; that stays the default for anything without art direction
   const focus = { objectPosition: `${crop?.x ?? 50}% ${crop?.y ?? 20}%` }
-  const [artSrc, setArtSrc] = useState(src)
-  useEffect(() => setArtSrc(src), [src])
-  const [wanted, setWanted] = useState(() => active || warm)
-  if ((active || warm) && !wanted) setWanted(true)
-  // Lite graphics: the still image only
+  const still = small && SMALL_ART.test(src) ? smallSrc(src, 540) : src
+  const [artSrc, setArtSrc] = useState(still)
+  useEffect(() => setArtSrc(still), [still])
+  // The server renders only the active backdrop: it can't know Lite, and warmed layers in the HTML would download
+  // before the page could drop them. Warmed ones join after mount, full graphics only
   const lite = useLite()
+  const [wanted, setWanted] = useState(active)
+  if (active && !wanted) setWanted(true)
+  useEffect(() => {
+    if (warm && !lite) setWanted(true)
+  }, [warm, lite])
+  // Lite graphics: the still image only
   const video = lite ? undefined : videoSrc
   // Phones and tablets get the glow from a tiny pre-blurred image too: a live 36px blur at 3x pixel density
   // redrew a whole screen of blur on every switch
   const touch = useTouchScreen()
-  const glow = lite || touch ? (softSrc ?? softOf(src)) : undefined
+  const glow = lite || small || touch ? (softSrc ?? softOf(src)) : undefined
   const [plan, setPlan] = useState<LoadPlan | null>(null)
   const [stage, setStage] = useState(0) // 0 still, 1 preview, 2 full
   // Set once the top layer has faded in; the layers under it are then hidden, since the art's faded edges
@@ -894,7 +930,8 @@ const Backdrop = memo(function Backdrop({
   const webm = video?.replace(/\.mp4(?=\?|$)/, '.webm')
   const loadFull = !!video && !!plan?.full && (stage >= 1 || !plan.preview)
 
-  if (!wanted) return <div className="ps5-layer" />
+  // Lite: only the backdrop on screen holds its pictures, even one warmed before Lite was known
+  if (!wanted || (lite && !active)) return <div className="ps5-layer" />
   return (
     <div className={`ps5-layer ${active ? 'is-active' : ''}`}>
       {/* The same soft glow either way; the small one is a ~500-byte pre-blurred image scaled up with no filter */}
@@ -1267,7 +1304,7 @@ function TopBar({
         <div className="flex items-center gap-4 md:gap-5">
           <SoundMenu nowPlaying={nowPlaying} />
           <Link to="/" aria-label="KuletXAI home" className="shrink-0 transition-transform hover:scale-[1.03]">
-            <Logo className="h-8 md:h-9" />
+            <Logo className="h-8 md:h-9" sizes="110px" />
           </Link>
           <Clock />
         </div>
@@ -1278,10 +1315,12 @@ function TopBar({
 
 /** Title as its logotype (like a console game tile), falling back to text. */
 function TitleLogo({ title, logo }: { title: string; logo?: TitleArt }) {
+  // Lite draws the 640px copy, named in the server's HTML so the full one is never fetched
+  const small = useSmallArt()
   if (!logo) return <h1 className="ps5-title">{title}</h1>
   return (
     <h1 className="ps5-title-logo">
-      <img src={logo.src} alt={title} width={logo.w} height={logo.h} className="ps5-logo" />
+      <img src={small ? smallSrc(logo.src, 640) : logo.src} alt={title} width={logo.w} height={logo.h} className="ps5-logo" />
     </h1>
   )
 }
@@ -1471,6 +1510,7 @@ function StoryDetails({
 function SeriesDetails({ idx, onOpenStory }: { idx: number; onOpenStory: (slug: string) => void }) {
   const t = TRIMZ[idx]
   const related = STORIES.find((s) => s.trimz?.includes(t.slug))
+  const small = useSmallArt()
   const live = useIskStats()
   const episodes = trimzCountOf(live, t, 'episodes')
   return (
@@ -1498,7 +1538,7 @@ function SeriesDetails({ idx, onOpenStory }: { idx: number; onOpenStory: (slug: 
           className="ps5-glass group flex items-center gap-4 px-4 py-3 transition-colors hover:!bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
           aria-label={`Open the storyline ${related.title}`}
         >
-          <img src={related.tile ?? related.cover} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+          <img src={related.tile && small ? smallSrc(related.tile, 240) : (related.tile ?? related.cover)} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
           <p className="min-w-0 flex-1 text-sm text-white/80">
             Based on the storyline <span className="font-bold text-white">{related.title}</span>. Open it in Storylines.
           </p>

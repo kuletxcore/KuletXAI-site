@@ -19,7 +19,14 @@ import { setStill, useStill } from '#/lib/still'
 
 export const Route = createFileRoute('/')({
   // Structured data for search and answer engines: who runs this site and what it is
-  head: () => ({ scripts: [{ type: 'application/ld+json', children: jsonLd(siteJsonLd(siteOrigin())) }] }),
+  head: () => ({
+    // The home page's pixel and mono faces; the hub never uses them, so they aren't preloaded site-wide
+    links: [
+      { rel: 'preload', href: '/fonts/x14y24pxHeadUpDaisy.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+      { rel: 'preload', href: '/fonts/ObelMono.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+    ],
+    scripts: [{ type: 'application/ld+json', children: jsonLd(siteJsonLd(siteOrigin())) }],
+  }),
   component: Home,
 })
 

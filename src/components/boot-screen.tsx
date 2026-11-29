@@ -1,12 +1,12 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { audioContext, isMuted } from '#/lib/sfx'
 import { holdMusic } from '#/lib/music'
 import { isLite, useLite } from '#/lib/perf'
 import { runSting } from '#/components/boot-sting'
-import { SESSION_KEY, STARTUP_SRC, STING_SRC } from '#/lib/boot-head'
-
-export { BOOT_HEAD_SCRIPT } from '#/lib/boot-head'
+import type { BootMode } from '#/components/boot-state'
+import { SESSION_KEY, STARTUP_SRC, STING_SRC, setBootActive, setBootMode, takeBoot } from '#/components/boot-state'
+export { BOOT_HEAD_SCRIPT, useBootActive } from '#/components/boot-state'
 
 /**
  * Console-style start screen, once per browser session (never on a reload; any key or click skips it).
@@ -31,83 +31,8 @@ const UNICORN_SRC = 'https://cdn.jsdelivr.net/gh/hiunicornstudio/unicornstudio.j
 
 // mark, waiting: direct load, before the press. sting: the burst after it.
 type Phase = 'off' | 'curtain' | 'mark' | 'waiting' | 'sting' | 'playing' | 'leaving' | 'lifting'
-type BootMode = 'direct' | 'nav' | 'no'
-
-/** Set once per page load so a hydration remount does not drop the direct-load screen. */
-let bootMode: BootMode | null = null
-
-
-declare global {
-  interface Window {
-    __kxBoot?: boolean
-    __kxBootDirect?: boolean
-    __kxBootActive?: boolean
-    __kxBootAudio?: HTMLAudioElement
-    __kxBootHeard?: boolean
-    __kxBootBytes?: Record<string, Promise<ArrayBuffer | null>>
-    __kxStingT?: number // dev only: freeze the burst at this time (for frame checks)
-    UnicornStudio?: {
-      isInitialized?: boolean
-      init?: () => Promise<unknown>
-      unbindEvents?: () => void
-      destroy?: () => void
-    }
-    __kxUnicorn?: Promise<unknown>
-  }
-}
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
-
-const BOOT_EVENT = 'kxboot'
-
-function setBootActive(on: boolean) {
-  if (!!window.__kxBootActive === on) return
-  window.__kxBootActive = on
-  window.dispatchEvent(new Event(BOOT_EVENT))
-}
-
-function onBootChange(cb: () => void) {
-  window.addEventListener(BOOT_EVENT, cb)
-  return () => window.removeEventListener(BOOT_EVENT, cb)
-}
-
-/** True while the start screen is up (or about to be, on a first visit), so heavy hub media can wait for it. */
-export function useBootActive() {
-  return useSyncExternalStore(
-    onBootChange,
-    () => !!window.__kxBootActive || bootPending(),
-    () => false,
-  )
-}
-
-/** A first visit before the start screen has mounted: the head script decided to show it. */
-function bootPending() {
-  if (bootMode) return false
-  return window.__kxBoot === true
-}
-
-function decideBoot() {
-  // Full page load: the head script already decided (first visit, not a reload)
-  if (typeof window.__kxBoot === 'boolean') {
-    const v = window.__kxBoot
-    window.__kxBoot = false
-    return v
-  }
-  // In-site navigation: once per session
-  try {
-    return !sessionStorage.getItem(SESSION_KEY)
-  } catch {
-    return false
-  }
-}
-
-function takeBoot(): BootMode {
-  if (bootMode) return bootMode
-  if (!decideBoot()) return (bootMode = 'no')
-  const direct = window.__kxBootDirect === true
-  window.__kxBootDirect = false
-  return (bootMode = direct ? 'direct' : 'nav')
-}
 
 // Both sounds go through Web Audio: the press unlocks it, the continue sound starts at once and the startup
 // sound is scheduled to the sample where it ends, so the picture can follow one clock
@@ -423,7 +348,7 @@ export function BootScreen({ wordmark = 'KuletXAI' }: { wordmark?: string }) {
       holdMusic(true)
       return
     }
-    if (started.current) bootMode = 'no'
+    if (started.current) setBootMode('no')
     // First render, before the start screen has shown: keep holding
     if (decision.current && decision.current !== 'no' && !started.current) return
     const audio = startup.current
@@ -726,5 +651,14 @@ function UnicornStage({ live }: { live: boolean }) {
       </div>
       <div className="kx-boot-noise" />
     </div>
+  )
+}
+
+/** The start screen with the hub's reduced-motion rule, for loading on its own. */
+export function LazyBootScreen() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <BootScreen />
+    </MotionConfig>
   )
 }
