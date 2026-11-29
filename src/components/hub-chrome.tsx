@@ -192,10 +192,22 @@ export function DarkSwitch() {
 export function Clock() {
   const [now, setNow] = useState<string | null>(null)
   useEffect(() => {
+    // Shown from 768px up only; the first time format costs a slow phone tens of milliseconds, so skip it there
+    const wide = window.matchMedia('(min-width: 768px)')
+    let id: ReturnType<typeof setInterval> | undefined
     const tick = () => setNow(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
-    tick()
-    const id = setInterval(tick, 15000)
-    return () => clearInterval(id)
+    const sync = () => {
+      clearInterval(id)
+      if (!wide.matches) return
+      tick()
+      id = setInterval(tick, 15000)
+    }
+    sync()
+    wide.addEventListener('change', sync)
+    return () => {
+      clearInterval(id)
+      wide.removeEventListener('change', sync)
+    }
   }, [])
   // A fixed slot whether or not the time has arrived, so the chrome never reflows once it does
   return (

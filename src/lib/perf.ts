@@ -42,6 +42,10 @@ const write = (k: string, v: string | null) => {
 
 function apply() {
   const next = mode === 'lite' || (mode === 'auto' && reason !== null)
+  // The server reads this to send Lite pages their small pictures (src/lib/lite-hint.ts)
+  try {
+    document.cookie = `kx_lite=${next ? 1 : 0}; path=/; max-age=31536000; samesite=lax`
+  } catch {}
   if (next === lite) return
   lite = next
   document.documentElement.classList.toggle('kx-lite', lite)

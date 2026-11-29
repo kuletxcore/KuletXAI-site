@@ -104,7 +104,16 @@ function startAudioSoon() {
     audioContext()
     apply()
   }
-  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 1000 })
+  // Lite: sound needs a press anyway, so a slow phone's load doesn't pay for the context up front
+  if (document.documentElement.classList.contains('kx-lite')) {
+    const once = () => {
+      window.removeEventListener('pointerdown', once, true)
+      window.removeEventListener('keydown', once, true)
+      run()
+    }
+    window.addEventListener('pointerdown', once, true)
+    window.addEventListener('keydown', once, true)
+  } else if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 1000 })
   else window.setTimeout(run, 200)
 }
 
