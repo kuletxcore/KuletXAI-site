@@ -16,6 +16,15 @@ const subscribeReduce = (cb: () => void) => {
 }
 const useReduced = () => useSyncExternalStore(subscribeReduce, () => window.matchMedia(REDUCE).matches, () => true)
 
+// Glass over a scrolling dialog cost a frame in six on a slow phone, so there it waits for a mouse-driven screen
+const FINE = '(hover: hover) and (pointer: fine)'
+const subscribeFine = (cb: () => void) => {
+  const q = window.matchMedia(FINE)
+  q.addEventListener('change', cb)
+  return () => q.removeEventListener('change', cb)
+}
+const useFine = () => useSyncExternalStore(subscribeFine, () => window.matchMedia(FINE).matches, () => false)
+
 // The hub settles first (backdrop, ribbon, music); the glass arrives once the page is idle
 let settled = false
 const settleListeners = new Set<() => void>()
@@ -55,16 +64,17 @@ class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-export function GlassLayer({ kind = 'panel' }: { kind?: 'panel' | 'button' }) {
+export function GlassLayer({ kind = 'panel', fineOnly = false }: { kind?: 'panel' | 'cta' | 'button'; fineOnly?: boolean }) {
   const lite = useLite()
   const still = useStill()
   const reduced = useReduced()
   const settled = useSettled()
-  if (lite || still || reduced || !settled) return null
+  const fine = useFine()
+  if (lite || still || reduced || !settled || (fineOnly && !fine)) return null
   return (
     <Quiet>
       <Suspense fallback={null}>
-        <Glass data-theme="dark" aria-hidden className={`kx-glass-layer kx-glass-${kind}`} />
+        <Glass variant={kind === 'button' ? 'clear' : 'regular'} data-theme="dark" aria-hidden className={`kx-glass-layer kx-glass-${kind}`} />
       </Suspense>
     </Quiet>
   )

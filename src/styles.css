@@ -1729,19 +1729,22 @@ html.kx-lite .kx-console {
    its own hover, press and focus ring, and the Play button still turns white when focused or pressed. */
 .ps5-cta:has(> .kx-glass-layer),
 .ps5-round:has(> .kx-glass-layer),
-.kx-back:has(> .kx-glass-layer) {
+.kx-back:has(> .kx-glass-layer),
+.kx-glassable:has(> .kx-glass-layer) {
   position: relative;
   isolation: isolate;
 }
 .ps5-cta > .kx-glass-layer,
 .ps5-round > .kx-glass-layer,
-.kx-back > .kx-glass-layer {
+.kx-back > .kx-glass-layer,
+.kx-glassable > .kx-glass-layer {
   z-index: -1;
 }
 .ps5-cta:has(> .kx-glass-layer):not(:focus-visible, :active),
 .ps5-round:has(> .kx-glass-layer),
-.kx-back:has(> .kx-glass-layer) {
-  background: transparent;
+.kx-back:has(> .kx-glass-layer),
+.kx-glassable:has(> .kx-glass-layer) {
+  background: transparent !important;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-color: transparent;
@@ -1750,13 +1753,23 @@ html.kx-lite .kx-console {
 .ps5-cta:active > .kx-glass-layer {
   opacity: 0;
 }
-.kx-glass-button {
+/* The Play buttons had a fill, so their glass keeps it */
+.kx-glass-cta {
   --lg-glass: rgba(255, 255, 255, 0.14);
   --lg-blur: 14px;
   --lg-saturate: 1.15;
   --lg-gain: 1;
 }
-.ps5-round:has(> .kx-glass-layer):hover > .kx-glass-layer,
-.kx-back:has(> .kx-glass-layer):hover > .kx-glass-layer {
-  --lg-glass: rgba(255, 255, 255, 0.24);
+/* Buttons that were see-through stay see-through: clear glass with only its rim at rest, frosted while
+   hovered, focused or pressed */
+.lg-glass.kx-glass-button[data-variant] {
+  --lg-glass-clear: transparent;
+  --lg-blur: 0px;
+  --lg-saturate: 1;
+  --lg-gain: 1;
+  transition: background-color 0.18s ease;
+}
+:is(.ps5-round, .kx-back, .kx-glassable):is(:hover, :focus-visible, :active) > .lg-glass.kx-glass-button[data-variant] {
+  --lg-glass-clear: rgba(255, 255, 255, 0.18);
+  --lg-blur: 14px;
 }

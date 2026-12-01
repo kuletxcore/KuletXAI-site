@@ -735,7 +735,7 @@ function StoryHub() {
                 primary()
               }}
             >
-              <GlassLayer kind="button" />
+              <GlassLayer kind="cta" />
               <PlayIcon />
               {tab === 'stories' ? `Play on ${storyPlatformName(story)}` : tab === 'series' ? 'Watch on Trimz' : activeVideo ? (activeVideo.short ? 'Play Short' : 'Play video') : 'Open channel'}
             </a>
@@ -1572,9 +1572,10 @@ function SeriesDetails({ idx, onOpenStory }: { idx: number; onOpenStory: (slug: 
             e.preventDefault()
             onOpenStory(related.slug)
           }}
-          className="ps5-glass group flex items-center gap-4 px-4 py-3 transition-colors hover:!bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+          className="kx-glassable ps5-glass group flex items-center gap-4 px-4 py-3 transition-colors hover:!bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
           aria-label={`Open the storyline ${related.title}`}
         >
+          <GlassLayer kind="panel" />
           <img src={related.tile && small ? smallSrc(related.tile, 240) : (related.tile ?? related.cover)} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
           <p className="min-w-0 flex-1 text-sm text-white/80">
             Based on the storyline <span className="font-bold text-white">{related.title}</span>. Open it in Storylines.
@@ -2031,6 +2032,7 @@ function ModalView({ modal, setModal, padLabel, padX }: { modal: Modal; setModal
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3">
           <p className="truncate text-sm font-bold md:text-base">{title}</p>
           <button ref={closeRef} type="button" onClick={close} className="ps5-round !size-9 text-lg" aria-label="Close">
+            <GlassLayer kind="button" fineOnly />
             ✕
           </button>
         </div>
@@ -2075,11 +2077,15 @@ function ModalView({ modal, setModal, padLabel, padX }: { modal: Modal; setModal
               )
             })()}
             <div className="flex items-center gap-3 text-sm text-white/70">
-              <button type="button" onClick={() => go(-1)} className="ps5-round !size-10" aria-label="Previous image">←</button>
+              <button type="button" onClick={() => go(-1)} className="ps5-round !size-10" aria-label="Previous image">
+                <GlassLayer kind="button" fineOnly />←
+              </button>
               <span className="tabular-nums">
                 {modal.index + 1} / {modal.items.length}
               </span>
-              <button type="button" onClick={() => go(1)} className="ps5-round !size-10" aria-label="Next image">→</button>
+              <button type="button" onClick={() => go(1)} className="ps5-round !size-10" aria-label="Next image">
+                <GlassLayer kind="button" fineOnly />→
+              </button>
             </div>
           </div>
         ) : (
@@ -2105,10 +2111,11 @@ function ModalView({ modal, setModal, padLabel, padX }: { modal: Modal; setModal
                           href={creator.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="ps5-pill ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+                          className="kx-glassable ps5-pill ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
                           title={`${modal.cast.name} was made by ${creator.name} on ${plat === 'kage' ? 'KageSekai' : 'IsekaiZero'}`}
                           onClick={() => sfx('enter')}
                         >
+                          <GlassLayer kind="button" fineOnly />
                           {padLabel && (
                             <span className="ps5-key">
                               <KeyLabel k={padLabel} />
@@ -2125,10 +2132,11 @@ function ModalView({ modal, setModal, padLabel, padX }: { modal: Modal; setModal
                           href={trimzSeriesUrl(watch.slug)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="ps5-pill ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+                          className="kx-glassable ps5-pill ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
                           title={`Watch ${watch.title} on Trimz`}
                           onClick={() => sfx('enter')}
                         >
+                          <GlassLayer kind="button" fineOnly />
                           {padLabel && (
                             <span className="ps5-key">
                               <KeyLabel k={padLabel} />
@@ -2233,16 +2241,20 @@ function BottomBar({
       {/* Touch: real buttons, wearing the same glass as the rest of the console instead of raw rectangles */}
       <div className="flex items-center gap-2 md:hidden">
         <button type="button" onClick={onPrev} className="ps5-round !size-11" aria-label="Previous">
+          <GlassLayer kind="button" />
           ←
         </button>
         <button type="button" onClick={onNext} className="ps5-round !size-11" aria-label="Next">
+          <GlassLayer kind="button" />
           →
         </button>
       </div>
       <button type="button" onClick={onPrimary} className="ps5-cta !px-4 !py-2.5 !text-sm md:hidden">
+        <GlassLayer kind="cta" />
         Enter
       </button>
       <button type="button" onClick={toggleTab} className="ps5-round !h-11 !w-auto !rounded-full px-4 text-xs font-semibold md:hidden">
+        <GlassLayer kind="button" />
         Switch tab
       </button>
     </footer>
