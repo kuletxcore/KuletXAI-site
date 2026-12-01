@@ -13,6 +13,7 @@ import { isMuted, play as sfx, setMuted } from '#/lib/sfx'
 import { glideIntoView, stopAllGlides } from '#/lib/smooth-scroll'
 import { focusScope, moveFocus } from '#/lib/spatial'
 import { HUB_HEAD_SCRIPT, useHubTheme } from '#/lib/hub-theme'
+import { GlassLayer } from '#/components/hub-glass'
 
 export const Route = createFileRoute('/stories_/$slug/trophies')({
   loader: ({ params }) => {
@@ -234,7 +235,8 @@ function TrophyPage() {
 
         <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#05070c]/85 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-[13px] text-white/75 sm:px-8">
-            <Link to="/stories/$slug" params={{ slug: story.slug }} onClick={() => sfx('back')} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-semibold text-white hover:bg-white/10">
+            <Link to="/stories/$slug" params={{ slug: story.slug }} onClick={() => sfx('back')} className="kx-back inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-semibold text-white hover:bg-white/10">
+              <GlassLayer kind="button" />
               ‹ Back
             </Link>
             {pad.connected ? (
