@@ -1724,3 +1724,39 @@ html.kx-lite .kx-console {
   --lg-saturate: 1.15;
   --lg-gain: 1;
 }
+
+/* Liquid glass on the hub's action buttons (full mode). The glass sits under the label and icon; the button keeps
+   its own hover, press and focus ring, and the Play button still turns white when focused or pressed. */
+.ps5-cta:has(> .kx-glass-layer),
+.ps5-round:has(> .kx-glass-layer),
+.kx-back:has(> .kx-glass-layer) {
+  position: relative;
+  isolation: isolate;
+}
+.ps5-cta > .kx-glass-layer,
+.ps5-round > .kx-glass-layer,
+.kx-back > .kx-glass-layer {
+  z-index: -1;
+}
+.ps5-cta:has(> .kx-glass-layer):not(:focus-visible, :active),
+.ps5-round:has(> .kx-glass-layer),
+.kx-back:has(> .kx-glass-layer) {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: transparent;
+}
+.ps5-cta:focus-visible > .kx-glass-layer,
+.ps5-cta:active > .kx-glass-layer {
+  opacity: 0;
+}
+.kx-glass-button {
+  --lg-glass: rgba(255, 255, 255, 0.14);
+  --lg-blur: 14px;
+  --lg-saturate: 1.15;
+  --lg-gain: 1;
+}
+.ps5-round:has(> .kx-glass-layer):hover > .kx-glass-layer,
+.kx-back:has(> .kx-glass-layer):hover > .kx-glass-layer {
+  --lg-glass: rgba(255, 255, 255, 0.24);
+}
