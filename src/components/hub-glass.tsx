@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useLite } from '#/lib/perf'
 import { useStill } from '#/lib/still'
 
-// Liquid glass (glisse) on the hub's info card, full mode only. On the selected tile it cost a frame in twenty on a slow phone, so the tile keeps its CSS frame.
+// Liquid glass (glisse) on the hub's info card and action buttons, full mode only. On the selected tile it cost a frame in twenty on a slow phone, so the tile keeps its CSS frame.
 // Lite, Pause motion and reduced motion never load it; the CSS blur stays as the fallback.
 
 const Glass = lazy(() => import('glisse').then((m) => ({ default: m.Glass })))
@@ -55,7 +55,7 @@ class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-export function GlassLayer() {
+export function GlassLayer({ kind = 'panel' }: { kind?: 'panel' | 'button' }) {
   const lite = useLite()
   const still = useStill()
   const reduced = useReduced()
@@ -64,7 +64,7 @@ export function GlassLayer() {
   return (
     <Quiet>
       <Suspense fallback={null}>
-        <Glass data-theme="dark" aria-hidden className="kx-glass-layer kx-glass-panel" />
+        <Glass data-theme="dark" aria-hidden className={`kx-glass-layer kx-glass-${kind}`} />
       </Suspense>
     </Quiet>
   )

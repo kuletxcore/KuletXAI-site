@@ -735,16 +735,19 @@ function StoryHub() {
                 primary()
               }}
             >
+              <GlassLayer kind="button" />
               <PlayIcon />
               {tab === 'stories' ? `Play on ${storyPlatformName(story)}` : tab === 'series' ? 'Watch on Trimz' : activeVideo ? (activeVideo.short ? 'Play Short' : 'Play video') : 'Open channel'}
             </a>
             {tab === 'youtube' && activeVideo && (
               <a href={ytWatchUrl(activeVideo)} target="_blank" rel="noopener noreferrer" className="ps5-round" aria-label="Open on YouTube" title="Open on YouTube" onClick={() => sfx('enter')}>
+                <GlassLayer kind="button" />
                 <YtIcon />
               </a>
             )}
             {tab === 'stories' && series[0] && (
               <a href={trimzSeriesUrl(series[0].slug)} target="_blank" rel="noopener noreferrer" className="ps5-round" aria-label="Watch the series on Trimz" title="Watch on Trimz" onClick={() => sfx('enter')}>
+                <GlassLayer kind="button" />
                 <PlatformIcon platform="trimz" className="!h-[22px]" />
               </a>
             )}
@@ -758,10 +761,12 @@ function StoryHub() {
               aria-label="Make a share card"
               title="Make a share card"
             >
+              <GlassLayer kind="button" />
               <CardIcon />
             </button>
             <ShareButton />
             <Link to="/" className="ps5-round" aria-label="KuletXAI home" title="Home" onClick={() => sfx('back')}>
+              <GlassLayer kind="button" />
               <HomeIcon />
             </Link>
           </div>
@@ -1326,7 +1331,8 @@ function TopBar({
         <ShoulderHint label={pad.connected ? labels.rb : 'E'} kbm={!pad.connected} />
       </div>
       <div className="flex items-center justify-between gap-5 md:justify-end">
-        <Link to="/" onClick={() => sfx('back')} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold backdrop-blur hover:bg-white/20 md:hidden">
+        <Link to="/" onClick={() => sfx('back')} className="kx-back inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold backdrop-blur hover:bg-white/20 md:hidden">
+          <GlassLayer kind="button" />
           <ChevronLeft /> Back
         </Link>
         <div className="flex items-center gap-4 md:gap-5">
@@ -2195,7 +2201,8 @@ function BottomBar({
   const l = PAD_LABEL[pad.kind]
   return (
     <footer className="ps5-bottom flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-[13px] text-white/75 md:justify-start md:gap-6">
-      <Link to="/" onClick={() => sfx('back')} className="hidden items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-semibold text-white hover:bg-white/10 md:inline-flex">
+      <Link to="/" onClick={() => sfx('back')} className="kx-back hidden items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 font-semibold text-white hover:bg-white/10 md:inline-flex">
+        <GlassLayer kind="button" />
         <ChevronLeft /> Back
       </Link>
       {pad.connected && inSub ? (

@@ -1,4 +1,5 @@
 // The hub's chrome: the sound and settings menu, the clock, the share button and the shared icon set.
+import { GlassLayer } from '#/components/hub-glass'
 import { useEffect, useRef, useState } from 'react'
 import { setDark, useDark } from '#/lib/dark'
 import { play as sfx, setMuted, useMuted } from '#/lib/sfx'
@@ -234,6 +235,7 @@ export function ShareButton() {
   }
   return (
     <button type="button" onClick={share} className="ps5-round relative" aria-label="Share this page" title="Share">
+      <GlassLayer kind="button" />
       <ShareIcon />
       {copied && (
         <span className="absolute -top-9 rounded-full bg-white px-2.5 py-1 text-xs font-bold whitespace-nowrap text-black">Link copied</span>
