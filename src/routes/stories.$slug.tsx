@@ -8,6 +8,7 @@ import { LiveCount, LiveDot } from '#/components/live-count'
 import { countOf, trimzCountOf, useIskStats } from '#/lib/isk-stats'
 import { BOOT_HEAD_SCRIPT, bootPossible, setBootActive, takeBoot, useBootActive } from '#/components/boot-state'
 import { Logo } from '#/components/logo'
+import { GlassLayer } from '#/components/hub-glass'
 import { isMuted, play as sfx, setMuted } from '#/lib/sfx'
 import { glideIntoView, glideTo, stopAllGlides } from '#/lib/smooth-scroll'
 import { focusScope, moveFocus } from '#/lib/spatial'
@@ -1411,6 +1412,8 @@ function StoryDetails({
         ))}
       </div>
 
+      <div className="kx-glass-host relative">
+      <GlassLayer />
       <div className="ps5-glass ps5-scroll ps5-panel max-h-[34vh] overflow-y-auto px-5 py-4 md:max-h-[30vh]" role="tabpanel">
         {section === 'overview' && (
           <div className="space-y-3 text-sm leading-relaxed text-white/85">
@@ -1529,6 +1532,7 @@ function StoryDetails({
             ))}
           </ul>
         )}
+      </div>
       </div>
     </>
   )
