@@ -1942,8 +1942,9 @@ function CardFrame({
           onClick={toggle}
           aria-pressed={open}
           aria-keyshortcuts="R"
-          className="absolute top-2 right-3 flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 py-1 pr-3 pl-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-black/85"
+          className="kx-glassable absolute top-2 right-3 flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 py-1 pr-3 pl-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-black/85"
         >
+          <GlassLayer kind="dark" />
           {keyHint ? (
             <kbd className={`ps5-key ps5-key-sm ${keyHint.pad ? '' : 'kx-kbm'}`}>
               <KeyLabel k={keyHint.label} />
@@ -2032,7 +2033,7 @@ function ModalView({ modal, setModal, padLabel, padX }: { modal: Modal; setModal
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3">
           <p className="truncate text-sm font-bold md:text-base">{title}</p>
           <button ref={closeRef} type="button" onClick={close} className="ps5-round !size-9 text-lg" aria-label="Close">
-            <GlassLayer kind="button" fineOnly />
+            <GlassLayer kind="button" />
             ✕
           </button>
         </div>

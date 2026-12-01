@@ -1760,6 +1760,16 @@ html.kx-lite .kx-console {
   --lg-saturate: 1.15;
   --lg-gain: 1;
 }
+/* The card's Unredact button keeps its dark fill as glass, a little deeper while hovered or pressed */
+.kx-glass-dark {
+  --lg-glass: rgba(0, 0, 0, 0.7);
+  --lg-blur: 12px;
+  --lg-saturate: 1;
+  --lg-gain: 1;
+}
+:is(:hover, :focus-visible, :active) > .kx-glass-dark {
+  --lg-glass: rgba(0, 0, 0, 0.85);
+}
 /* Buttons that were see-through stay see-through: clear glass with only its rim at rest, frosted while
    hovered, focused or pressed */
 .lg-glass.kx-glass-button[data-variant] {
@@ -1772,4 +1782,17 @@ html.kx-lite .kx-console {
 :is(.ps5-round, .kx-back, .kx-glassable):is(:hover, :focus-visible, :active) > .lg-glass.kx-glass-button[data-variant] {
   --lg-glass-clear: rgba(255, 255, 255, 0.18);
   --lg-blur: 14px;
+}
+
+/* Dark surfaces (html.kx-dark): the glass takes each surface's darker CSS fill. Round buttons and pills are
+   filled there, so their glass keeps that fill and deepens on hover; Back and the like stay clear. */
+.kx-dark .kx-glass-panel {
+  --lg-glass: rgba(6, 8, 12, 0.72);
+}
+.kx-dark :is(.ps5-round, .ps5-pill) > .lg-glass.kx-glass-button[data-variant] {
+  --lg-glass-clear: rgba(8, 10, 14, 0.7);
+  --lg-blur: 12px;
+}
+.kx-dark :is(.ps5-round, .ps5-pill):is(:hover, :focus-visible, :active) > .lg-glass.kx-glass-button[data-variant] {
+  --lg-glass-clear: rgba(22, 26, 34, 0.9);
 }
