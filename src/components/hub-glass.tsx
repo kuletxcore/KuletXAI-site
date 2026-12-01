@@ -2,6 +2,7 @@ import { Component, Suspense, lazy, useEffect, useState, useSyncExternalStore } 
 import type { ReactNode } from 'react'
 import { useLite } from '#/lib/perf'
 import { useStill } from '#/lib/still'
+import { useDark } from '#/lib/dark'
 
 // Liquid glass (glisse) on the hub's info card and action buttons, full mode only. On the selected tile it cost a frame in twenty on a slow phone, so the tile keeps its CSS frame.
 // Lite, Pause motion and reduced motion never load it; the CSS blur stays as the fallback.
@@ -64,17 +65,19 @@ class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-export function GlassLayer({ kind = 'panel', fineOnly = false }: { kind?: 'panel' | 'cta' | 'button'; fineOnly?: boolean }) {
+export function GlassLayer({ kind = 'panel', fineOnly = false }: { kind?: 'panel' | 'cta' | 'button' | 'dark'; fineOnly?: boolean }) {
   const lite = useLite()
   const still = useStill()
   const reduced = useReduced()
   const settled = useSettled()
   const fine = useFine()
+  // Follows the Dark surfaces switch live, as the CSS glass does
+  const dark = useDark()
   if (lite || still || reduced || !settled || (fineOnly && !fine)) return null
   return (
     <Quiet>
       <Suspense fallback={null}>
-        <Glass variant={kind === 'button' ? 'clear' : 'regular'} data-theme="dark" aria-hidden className={`kx-glass-layer kx-glass-${kind}`} />
+        <Glass variant={kind === 'button' ? 'clear' : 'regular'} data-theme={dark ? 'dark' : 'light'} aria-hidden className={`kx-glass-layer kx-glass-${kind}`} />
       </Suspense>
     </Quiet>
   )
