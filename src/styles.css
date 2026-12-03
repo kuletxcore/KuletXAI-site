@@ -1734,7 +1734,7 @@ html.kx-lite .kx-console {
   isolation: isolate;
 }
 /* Anchor the glass layer, but leave buttons that are already placed (the card's Unredact) where they are */
-.kx-glassable:not(.absolute, .fixed):has(> .kx-glass-layer) {
+:is(.ps5-cta, .ps5-round, .kx-back, .kx-glassable):not(.absolute, .fixed):has(> .kx-glass-layer) {
   position: relative;
 }
 .ps5-cta > .kx-glass-layer,
