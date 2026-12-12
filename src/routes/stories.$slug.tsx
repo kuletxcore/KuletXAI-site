@@ -213,6 +213,8 @@ function StoryHub() {
   const search = Route.useSearch()
   const [tab, setTab] = useState<HubTab>(() => (search.tab === 'trimz' ? 'series' : search.tab === 'youtube' ? 'youtube' : 'stories'))
   const [section, setSection] = useState<Section>(() => (search.section && search.section in SECTION_LABEL ? (search.section as Section) : 'overview'))
+  const [seriesIdx, setSeriesIdx] = useState(() => Math.max(0, TRIMZ.findIndex((t) => t.key === search.series)))
+  const [ytIdx, setYtIdx] = useState(() => Math.max(0, videos.findIndex((v) => v.id === search.v)))
 
   // SAVE STATE — leave the memory card on every visit; the home page answers with CONTINUE
   useEffect(() => {
@@ -224,8 +226,6 @@ function StoryHub() {
       at: Date.now(),
     })
   }, [story.slug, tab, section, seriesIdx])
-  const [seriesIdx, setSeriesIdx] = useState(() => Math.max(0, TRIMZ.findIndex((t) => t.key === search.series)))
-  const [ytIdx, setYtIdx] = useState(() => Math.max(0, videos.findIndex((v) => v.id === search.v)))
   const activeVideo: YtVideo | undefined = videos[ytIdx]
 
   const storyIdx = STORIES.findIndex((s) => s.slug === story.slug)
