@@ -45,7 +45,7 @@ const ICON: Record<Exclude<Platform, 'youtube'>, { src: string; w: number; h: nu
 export function PlatformIcon({ platform, className = '', glow = false }: { platform: Platform; className?: string; glow?: boolean }) {
   if (platform === 'youtube') return <YouTubeGlyph className={`ps5-picon ${className}`} />
   if (platform === 'trimz' && glow) {
-    return <img src="/brand/trimz-mark-glow-64.webp" alt="" aria-hidden width={128} height={64} decoding="async" className={`ps5-picon ${className}`} />
+    return <img src="/brand/trimz-mark-glow.webp" alt="" aria-hidden width={180} height={180} decoding="async" className={`ps5-picon ${className}`} />
   }
   const { src, w, h } = ICON[platform]
   return <img src={src} alt="" aria-hidden width={w} height={h} decoding="async" className={`ps5-picon ${className}`} />
