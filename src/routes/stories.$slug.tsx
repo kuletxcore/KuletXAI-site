@@ -703,7 +703,24 @@ function StoryHub() {
 
         <section ref={detailsRef} data-sub-scope className="ps5-details mt-auto flex flex-col gap-3 pt-24 pb-4 md:max-w-[680px] md:pt-6">
           {tab === 'stories' ? (
-            <StoryDetails story={story} section={section} setSection={pickSection} sections={sections} series={series} openModal={openModal} padConnected={pad.connected} />
+            <StoryDetails
+              story={story}
+              section={section}
+              setSection={pickSection}
+              sections={sections}
+              series={series}
+              openModal={openModal}
+              padConnected={pad.connected}
+              onOpenSeries={(slug) => {
+                sfx('enter')
+                const at = Math.max(0, TRIMZ.findIndex((t) => t.slug === slug))
+                wantTab.current = 'series'
+                startTransition(() => {
+                  setSeriesIdx(at)
+                  setTab('series')
+                })
+              }}
+            />
           ) : tab === 'series' ? (
             <SeriesDetails
               idx={seriesIdx}
@@ -1377,6 +1394,7 @@ function StoryDetails({
   series,
   openModal,
   padConnected,
+  onOpenSeries,
 }: {
   story: Story
   section: Section
@@ -1385,6 +1403,7 @@ function StoryDetails({
   series: typeof TRIMZ
   openModal: (m: Modal) => void
   padConnected: boolean
+  onOpenSeries: (slug: string) => void
 }) {
   const isk = ISK[story.slug]
   const live = useIskStats()
@@ -1527,13 +1546,19 @@ function StoryDetails({
           <ul className="flex gap-4">
             {series.map((t) => (
               <li key={t.slug} className="w-28 shrink-0">
-                <a href={trimzSeriesUrl(t.slug)} target="_blank" rel="noopener noreferrer" data-sub-item className="group block">
+                <button
+                  type="button"
+                  data-sub-item
+                  onClick={() => onOpenSeries(t.slug)}
+                  className="group block w-full text-left"
+                  aria-label={`Open ${t.title} on the Trimz Series tab`}
+                >
                   <img src={t.poster} alt={`Poster for ${t.title}`} className="aspect-[2/3] w-full rounded-xl border-2 border-transparent object-cover group-hover:border-white" />
                   <p className="mt-2 text-xs font-semibold leading-snug text-white/85 group-hover:text-white">{t.title}</p>
                   <p className="text-[11px] text-white/55">
                     <LiveCount key={`${t.slug}:episodes`} value={trimzCountOf(live, t, 'episodes')} /> ep · <LiveCount key={`${t.slug}:views`} value={trimzCountOf(live, t, 'views')} /> views
                   </p>
-                </a>
+                </button>
               </li>
             ))}
           </ul>
