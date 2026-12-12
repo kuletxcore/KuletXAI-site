@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { STORIES } from '#/data/content'
+import { STORIES, TRIMZ } from '#/data/content'
 import { agoLabel, clearSave, readSave, resumeSearch, saveLabel } from '#/lib/save-state'
 import type { SaveState } from '#/lib/save-state'
 import { play as sfx } from '#/lib/sfx'
@@ -34,6 +34,8 @@ export function ContinueBand() {
   if (!story) return null
 
   const search = resumeSearch(save)
+  const series = save.tab === 'trimz' ? TRIMZ.find((t) => t.key === save.series) : undefined
+  const heading = series?.title ?? story.title
 
   return (
     <aside aria-label="Resume your last session" className="kx-saveband relative overflow-hidden border-b border-warn/50 bg-void">
@@ -48,15 +50,15 @@ export function ContinueBand() {
       <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-void via-void/85 to-void/10" aria-hidden />
 
       <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
-        <Link to="/stories/$slug" params={{ slug: save.slug }} search={search} onClick={() => sfx('enter')} className="group min-w-0" title={`Resume ${story.title}`}>
+        <Link to="/stories/$slug" params={{ slug: save.slug }} search={search} onClick={() => sfx('enter')} className="group min-w-0" title={`Resume ${heading}`}>
           <p className="font-gamer text-[10px] uppercase text-warn">
             ▣ Save state
           </p>
           <p className="pixel mt-1.5 line-clamp-1 font-pixel text-lg leading-none text-ink transition-colors group-hover:text-warn sm:text-2xl">
-            {story.title}
+            {heading}
           </p>
           <p className="mt-1.5 truncate font-mono text-[11px] text-mute">
-            you stopped at <span className="text-ink">{saveLabel(save)}</span> · {agoLabel(save.at)}
+            you stopped at <span className="text-ink">{series ? 'the Trimz series' : saveLabel(save)}</span> · {agoLabel(save.at)}
           </p>
         </Link>
 
