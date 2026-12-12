@@ -58,5 +58,11 @@ export const SERIES_MUSIC: Record<string, Track> = {
     trackUrl: kageTrack('6af48945a01f6f3163a764af'),
     ost: OST.wristbound,
   },
-  'godsmarked-borrowed-divinity': { title: 'Cinder Row', src: '/music/godsmarked.mp3', trackUrl: track('6af2d71588e9d39f9a533a16'), ost: OST.godsmarked },
+  // Streamed to keep the deploy under 50 MB
+  'godsmarked-borrowed-divinity': {
+    title: 'Get Behind Me',
+    src: streamed('https://s3.alterworld.ai/uploads/music/a2aa5e58-b73c-4d52-9f4f-0318a6782a1e_rtmwatuoe5.mp3'),
+    trackUrl: track('6af2d7282276c3dd4182974a'),
+    ost: OST.godsmarked,
+  },
 }
