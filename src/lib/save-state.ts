@@ -1,4 +1,4 @@
-import { STORIES } from '#/data/content'
+import { STORIES, TRIMZ } from '#/data/content'
 
 // The hub saves the last world, tab and section; the home page offers CONTINUE from it. One slot, kept 120 days.
 
@@ -9,12 +9,15 @@ export type SaveState = {
   slug: string
   /** Which hub tab was open: stories (default), trimz, youtube */
   tab?: 'trimz' | 'youtube'
+  /** Trimz series key, so CONTINUE lands on that series, not the first */
+  series?: string
   section?: string
   at: number
 }
 
 const VALID_SECTIONS = new Set(['overview', 'intro', 'cast', 'gallery', 'ost', 'trophies', 'world', 'watch'])
 const VALID_SLUGS = new Set(STORIES.map((s) => s.slug))
+const VALID_SERIES = new Set(TRIMZ.map((t) => t.key))
 
 export function readSave(): SaveState | null {
   if (typeof window === 'undefined') return null
@@ -25,6 +28,7 @@ export function readSave(): SaveState | null {
     if (typeof raw.at !== 'number' || !Number.isFinite(raw.at) || Date.now() - raw.at > TTL_MS) return null
     const save: SaveState = { slug: raw.slug, at: raw.at }
     if (raw.tab === 'trimz' || raw.tab === 'youtube') save.tab = raw.tab
+    if (raw.tab === 'trimz' && typeof raw.series === 'string' && VALID_SERIES.has(raw.series)) save.series = raw.series
     else if (typeof raw.section === 'string' && VALID_SECTIONS.has(raw.section)) save.section = raw.section
     return save
   } catch {
@@ -51,7 +55,10 @@ export function clearSave() {
 export function saveLabel(save: SaveState): string {
   const story = STORIES.find((s) => s.slug === save.slug)
   if (!story) return save.slug
-  if (save.tab === 'trimz') return 'the series on Trimz'
+  if (save.tab === 'trimz') {
+    const series = TRIMZ.find((t) => t.key === save.series)
+    return series ? series.title : 'the series on Trimz'
+  }
   if (save.tab === 'youtube') return 'the videos'
   return (
     {
@@ -68,7 +75,8 @@ export function saveLabel(save: SaveState): string {
 }
 
 /** Typed search params for a resume link (mirrors the hub's validated search shape). */
-export function resumeSearch(save: SaveState): { tab?: 'trimz' | 'youtube'; section?: string } {
+export function resumeSearch(save: SaveState): { tab?: 'trimz' | 'youtube'; series?: string; section?: string } {
+  if (save.tab === 'trimz') return { tab: 'trimz', series: save.series }
   if (save.tab) return { tab: save.tab }
   if (save.section && save.section !== 'overview') return { section: save.section }
   return {}

@@ -43,12 +43,14 @@ describe('save-state', () => {
   it('builds labels, search params, and relative timestamps', () => {
     const now = Date.now()
     expect(saveLabel({ slug: 'acolytes', tab: 'trimz', at: now })).toBe('the series on Trimz')
+    expect(saveLabel({ slug: 'acolytes', tab: 'trimz', series: 'godsmarked', at: now })).toBe('Godsmarked: Borrowed Divinity')
     expect(saveLabel({ slug: 'acolytes', tab: 'youtube', at: now })).toBe('the videos')
     expect(saveLabel({ slug: 'acolytes', section: 'trophies', at: now })).toBe('the trophy list')
 
     expect(resumeSearch({ slug: 'acolytes', section: 'overview', at: now })).toEqual({})
     expect(resumeSearch({ slug: 'acolytes', section: 'ost', at: now })).toEqual({ section: 'ost' })
     expect(resumeSearch({ slug: 'acolytes', tab: 'youtube', at: now })).toEqual({ tab: 'youtube' })
+    expect(resumeSearch({ slug: 'godsmarked', tab: 'trimz', series: 'godsmarked', at: now })).toEqual({ tab: 'trimz', series: 'godsmarked' })
 
     expect(agoLabel(now - 10_000)).toBe('just now')
     expect(agoLabel(now - 5 * 60_000)).toBe('5m ago')

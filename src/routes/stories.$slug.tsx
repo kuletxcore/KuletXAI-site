@@ -219,10 +219,11 @@ function StoryHub() {
     writeSave({
       slug: story.slug,
       tab: tab === 'series' ? 'trimz' : tab === 'youtube' ? 'youtube' : undefined,
+      series: tab === 'series' ? TRIMZ[seriesIdx]?.key : undefined,
       section,
       at: Date.now(),
     })
-  }, [story.slug, tab, section])
+  }, [story.slug, tab, section, seriesIdx])
   const [seriesIdx, setSeriesIdx] = useState(() => Math.max(0, TRIMZ.findIndex((t) => t.key === search.series)))
   const [ytIdx, setYtIdx] = useState(() => Math.max(0, videos.findIndex((v) => v.id === search.v)))
   const activeVideo: YtVideo | undefined = videos[ytIdx]
