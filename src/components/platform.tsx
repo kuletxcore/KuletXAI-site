@@ -37,7 +37,7 @@ export function PlatformChip({ platform }: { platform: Platform }) {
 const ICON: Record<Exclude<Platform, 'youtube'>, { src: string; w: number; h: number }> = {
   isk: { src: '/brand/isk-icon-64.webp', w: 72, h: 64 },
   kage: { src: '/brand/kage-icon-64.webp', w: 64, h: 64 }, // Mitsuki, from the KageSekai splash
-  trimz: { src: '/brand/trimz-mark-64.webp', w: 56, h: 24 },
+  trimz: { src: '/brand/trimz-mark.svg', w: 425, h: 178 },
 }
 
 /** Square-ish app icon, sized by the surrounding font (1em tall by default).
