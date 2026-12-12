@@ -1323,7 +1323,7 @@ function TopBar({
                 setTab(t)
               }}
             >
-              <PlatformIcon platform={t === 'stories' ? storiesPlatform : TAB_PLATFORM[t]} />
+              <PlatformIcon platform={t === 'stories' ? storiesPlatform : TAB_PLATFORM[t]} glow={t === 'series'} />
               {TAB_LABEL[t]}
             </button>
           ))}

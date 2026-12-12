@@ -40,9 +40,13 @@ const ICON: Record<Exclude<Platform, 'youtube'>, { src: string; w: number; h: nu
   trimz: { src: '/brand/trimz-mark-64.webp', w: 56, h: 24 },
 }
 
-/** Square-ish app icon, sized by the surrounding font (1em tall by default). */
-export function PlatformIcon({ platform, className = '' }: { platform: Platform; className?: string }) {
+/** Square-ish app icon, sized by the surrounding font (1em tall by default).
+ *  `glow` is the blue-glow geometric T, used only on the Trimz Series tab. */
+export function PlatformIcon({ platform, className = '', glow = false }: { platform: Platform; className?: string; glow?: boolean }) {
   if (platform === 'youtube') return <YouTubeGlyph className={`ps5-picon ${className}`} />
+  if (platform === 'trimz' && glow) {
+    return <img src="/brand/trimz-mark-glow-64.webp" alt="" aria-hidden width={128} height={64} decoding="async" className={`ps5-picon ${className}`} />
+  }
   const { src, w, h } = ICON[platform]
   return <img src={src} alt="" aria-hidden width={w} height={h} decoding="async" className={`ps5-picon ${className}`} />
 }
