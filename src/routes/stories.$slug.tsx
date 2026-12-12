@@ -748,7 +748,7 @@ function StoryHub() {
             {tab === 'stories' && series[0] && (
               <a href={trimzSeriesUrl(series[0].slug)} target="_blank" rel="noopener noreferrer" className="ps5-round" aria-label="Watch the series on Trimz" title="Watch on Trimz" onClick={() => sfx('enter')}>
                 <GlassLayer kind="button" />
-                <PlatformIcon platform="trimz" className="!h-[22px]" />
+                <PlatformIcon platform="trimz" className="!h-3.5" />
               </a>
             )}
             <button
@@ -1482,7 +1482,7 @@ function StoryDetails({
                     {c.role === 'persona' && <span className="block text-[10px] font-bold tracking-wide text-white/50 uppercase">You play</span>}
                     {castTrimz(c.id) && (
                       <span className="mt-0.5 flex items-center gap-1 text-[10px] font-bold tracking-wide text-white/75 uppercase">
-                        <PlatformIcon platform="trimz" className="!h-3" />
+                        <PlatformIcon platform="trimz" className="!h-2" />
                         Trimz{castTrimz(c.id)!.key === 'side-b' ? ' · Side B' : ''}
                       </span>
                     )}
