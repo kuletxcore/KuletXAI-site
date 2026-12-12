@@ -58,4 +58,5 @@ export const SERIES_MUSIC: Record<string, Track> = {
     trackUrl: kageTrack('6af48945a01f6f3163a764af'),
     ost: OST.wristbound,
   },
+  'godsmarked-borrowed-divinity': { title: 'Cinder Row', src: '/music/godsmarked.mp3', trackUrl: track('6af2d71588e9d39f9a533a16'), ost: OST.godsmarked },
 }

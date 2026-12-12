@@ -181,7 +181,7 @@ class BootGuard extends Component<{ children: ReactNode }, { failed: boolean }> 
 const BootScreen = lazy(() => import('#/components/boot-screen').then((m) => ({ default: m.LazyBootScreen })))
 
 // Backdrops that ship a 540px copy for Lite
-const SMALL_ART = /^\/(covers\/\d\.webp|trimz\/(acolytes|wristbound)\.webp)/
+const SMALL_ART = /^\/(covers\/\d\.webp|trimz\/(acolytes|wristbound|godsmarked)\.webp)/
 
 /** Lite pictures: what the server rendered until mount (from the kx_lite cookie), then the live setting. */
 function useSmallArt() {

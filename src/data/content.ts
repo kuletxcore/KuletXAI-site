@@ -76,6 +76,19 @@ export const TRIMZ: TrimzSeries[] = [
     episodes: 1,
     views: 0,
   },
+  {
+    slug: 'godsmarked-borrowed-divinity',
+    key: 'godsmarked',
+    logo: { src: '/titles/godsmarked.webp', w: 1100, h: 218 },
+    tile: '/tiles/godsmarked-borrowed-divinity.webp',
+    title: 'Godsmarked: Borrowed Divinity',
+    summary: "Juno Caldwell, a fan who puts on her hero's costume and finds it won't come off.",
+    poster: '/trimz/godsmarked.webp',
+    video: '/trimz/godsmarked.mp4',
+    crop: { x: 50, y: 28 },
+    episodes: 1,
+    views: 0,
+  },
 ]
 
 /**
@@ -308,6 +321,7 @@ export const STORIES: Story[] = [
     slug: 'godsmarked',
     logo: { src: '/titles/godsmarked.webp', w: 1100, h: 218 },
     tile: '/tiles/godsmarked.webp',
+    trimz: ['godsmarked-borrowed-divinity'],
     id: '6ab416c09949716a1b4e333b',
     title: 'Godsmarked: Borrowed Divinity',
     logline:
