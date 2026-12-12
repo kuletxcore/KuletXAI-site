@@ -98,6 +98,7 @@ export const TRIMZ: TrimzSeries[] = [
 const CAST_TRIMZ: Record<string, string> = {
   '6aa9130cbda2b3fef5ba8e8d': 'acolytes-maid-for-your-protection', // Rin Aoyama
   '6aede2da070968d7a79850ec': 'acolytes-maid-for-your-protection-side-b', // Josefina "Jo" Jones
+  '6af1a10781748bd393ac6351': 'godsmarked-borrowed-divinity', // Juniper "Juno" Caldwell
 }
 
 export const castTrimz = (castId: string) => TRIMZ.find((t) => t.slug === CAST_TRIMZ[castId])
