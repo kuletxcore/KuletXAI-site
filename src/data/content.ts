@@ -386,7 +386,6 @@ export const STORIES: Story[] = [
     cast: [
       { name: 'Lena Hoshino', role: 'Your best friend, there when the cord tied itself. No powers, practical hands, and a ledger of what it costs. She is not a knot, and she can never be worn.' },
       { name: 'Mitsuki', role: 'Wove the cord by hand in a shop between worlds. Her knot is first of the twelve, never worn, and she keeps it closed until she is satisfied.' },
-      { name: 'Jiku', role: 'Mitsuki’s cat, and a dimensional guardian, not a pet. Terse, dignified, permanently unimpressed. Only she understands him, until you earn it.' },
     ],
     hook: 'An hour in a form. A body you did not choose. A world that has started to notice.',
   },

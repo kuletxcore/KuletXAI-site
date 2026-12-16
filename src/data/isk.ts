@@ -1323,19 +1323,6 @@ export const ISK: Record<string, IskStory> = {
         "role": "character",
         "portrait": "/isk/wristbound/cast/6af3c910f475b5dfb9c1696f.webp",
         "card": "/isk/wristbound/cards/6af3c910f475b5dfb9c1696f.html?v=58ce160a"
-      },
-      {
-        "id": "6a69608ea39935392b974ecd",
-        "name": "Jiku",
-        "summary": "A dimensional guardian who is not a pet. Terse, dignified, permanently unimpressed. Only Michiru understands him — until you earn it.",
-        "rating": "sfw",
-        "role": "character",
-        "creator": {
-          "name": "kroner",
-          "url": "https://www.kagesekai.ai/creator/698c31e7ced42ca4d1ba5355"
-        },
-        "portrait": "/isk/wristbound/cast/6a69608ea39935392b974ecd.webp",
-        "card": "/isk/wristbound/cards/6a69608ea39935392b974ecd.html?v=0a348141"
       }
     ],
     "gallery": [
