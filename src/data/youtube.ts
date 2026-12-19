@@ -18,15 +18,18 @@ export type YtVideo = {
   blurb?: string
 }
 
-// Snapshot of the channel (Nov 2026). Used if the live feed can't be reached.
+// Snapshot of the channel (Dec 2026). Used if the live feed can't be reached.
 export const YT_SNAPSHOT: YtVideo[] = [
-  { id: 'KIdeRQhgA-k', title: 'Acolytes: Maid for your Protection - Episode 3', published: '2026-10-30', views: 4, short: false, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
-  { id: 'fcl4WcNrTQc', title: 'Random Bullshit GO!!!!', published: '2026-10-29', views: 182, short: true, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
-  { id: 'UvnvUym34Lg', title: 'Acolytes: Maid for your Protection - Episode 2', published: '2026-10-29', views: 11, short: false, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
-  { id: 'cl8mBfpIjdo', title: 'Acolytes: Maid for your Protection - Episode 1', published: '2026-10-28', views: 20, short: false, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
-  { id: 'BPrv_HxKxU4', title: 'Acolytes: Maid for Your Protection', published: '2026-10-28', views: 1292, short: true, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
-  { id: 'P6PO_5AIPaY', title: 'Acolytes: Maid for your Protection (Side B) - Episode 1', published: '2026-10-28', views: 56, short: false, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
-  { id: '1-6a_xlnhYQ', title: 'Acolytes side B out now on Trimz', published: '2026-10-27', views: 415, short: true, story: 'acolytes', series: 'acolytes-maid-for-your-protection-side-b' },
+  { id: 'NxyHxn9abQ4', title: 'Godsmarked: Borrowed Divinity - Episode 1', published: '2026-12-19', views: 0, short: false, story: 'godsmarked', series: 'godsmarked-borrowed-divinity' },
+  { id: '8FEO4xOOWFQ', title: 'she accidentally became a superheroine ☠️', published: '2026-12-19', views: 1213, short: true, story: 'godsmarked', series: 'godsmarked-borrowed-divinity' },
+  { id: 'sHZaU_tpqbQ', title: 'Shake the Address (Bomboclat Wallahi remix)', published: '2026-11-21', views: 45, short: false },
+  { id: 'KIdeRQhgA-k', title: 'Acolytes: Maid for your Protection - Episode 3', published: '2026-10-30', views: 83, short: false, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
+  { id: 'fcl4WcNrTQc', title: 'Random Bullshit GO!!!!', published: '2026-10-29', views: 184, short: true, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
+  { id: 'UvnvUym34Lg', title: 'Acolytes: Maid for your Protection - Episode 2', published: '2026-10-29', views: 65, short: false, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
+  { id: 'cl8mBfpIjdo', title: 'Acolytes: Maid for your Protection - Episode 1', published: '2026-10-28', views: 80, short: false, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
+  { id: 'BPrv_HxKxU4', title: 'Acolytes: Maid for Your Protection', published: '2026-10-28', views: 1299, short: true, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
+  { id: 'P6PO_5AIPaY', title: 'Acolytes: Maid for your Protection (Side B) - Episode 1', published: '2026-10-28', views: 71, short: false, story: 'acolytes', series: 'acolytes-maid-for-your-protection' },
+  { id: '1-6a_xlnhYQ', title: 'Acolytes side B out now on Trimz', published: '2026-10-27', views: 418, short: true, story: 'acolytes', series: 'acolytes-maid-for-your-protection-side-b' },
 ]
 
 /** Which world a description points at: a storyline link (IsekaiZero or KageSekai), else a Trimz series link. */
