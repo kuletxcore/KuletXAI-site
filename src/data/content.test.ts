@@ -122,6 +122,7 @@ describe('storyOfVideo', () => {
   it('keeps a description\'s own words and the Trimz series it links to', async () => {
     const { blurbFromDescription, seriesFromDescription } = await import('#/data/youtube')
     expect(blurbFromDescription('made with suno since the OG is made on suno as well\nhttps://suno.com/song/00d4')).toBe('Made with suno since the OG is made on suno as well')
+    expect(blurbFromDescription('Juniper finds a costume.\n#Trimz #AI #AIVideo')).toBe('Juniper finds a costume.')
     expect(blurbFromDescription('Play on IsekaiZero: https://www.isekaizero.ai/storylines/6aa7\nWatch on Trimz: https://trimz.tv/acolytes-maid-for-your-protection')).toBeUndefined()
     expect(seriesFromDescription('watch on trimz: https://trimz.tv/acolytes-maid-for-your-protection-side-b')).toBe('acolytes-maid-for-your-protection-side-b')
     expect(seriesFromDescription('nothing here')).toBeUndefined()
@@ -140,7 +141,7 @@ describe('storyOfVideo', () => {
       <feed>
         <entry>
           <yt:videoId>abc123</yt:videoId>
-          <title>Acolytes &amp; Friends&#39; Cut</title>
+          <title>she accidentally became a superheroine #Trimz #AI</title>
           <link rel="alternate" href="https://www.youtube.com/shorts/abc123"/>
           <published>2026-11-01T12:00:00+00:00</published>
           <media:group>
@@ -154,7 +155,7 @@ describe('storyOfVideo', () => {
     expect(parsed).toHaveLength(1)
     expect(parsed[0]).toMatchObject({
       id: 'abc123',
-      title: "Acolytes & Friends' Cut",
+      title: 'she accidentally became a superheroine',
       published: '2026-11-01',
       views: 420,
       short: true,

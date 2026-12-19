@@ -53,14 +53,19 @@ export function seriesFromDescription(text: string) {
   return undefined
 }
 
+/** Drop hashtags and the space they leave, so a title or blurb keeps its own words. */
+export function dropHashtags(text: string) {
+  return text.replace(/#[\w]+/g, '').replace(/\s{2,}/g, ' ').trim()
+}
+
 /** A description's own words: every line that holds a link is dropped, since those are "Play on ...: <url>" labels. */
 export function blurbFromDescription(text: string) {
-  const words = text
-    .split('\n')
-    .filter((line) => !/https?:\/\/|www\./i.test(line))
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  const words = dropHashtags(
+    text
+      .split('\n')
+      .filter((line) => !/https?:\/\/|www\./i.test(line))
+      .join(' '),
+  )
   return words ? words[0].toUpperCase() + words.slice(1) : undefined
 }
 
@@ -104,7 +109,7 @@ export function parseFeed(xml: string): YtVideo[] {
     if (!id || !title) continue
     out.push({
       id,
-      title: decode(title),
+      title: dropHashtags(decode(title)),
       published: (entry.match(/<published>([^<]+)<\/published>/)?.[1] ?? '').slice(0, 10),
       views: Number(entry.match(/views="(\d+)"/)?.[1] ?? 0),
       short: /<link rel="alternate" href="https:\/\/www\.youtube\.com\/shorts\//.test(entry),
