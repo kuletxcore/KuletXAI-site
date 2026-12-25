@@ -215,6 +215,35 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
       if (ZONES.includes(i)) return zoneDown(i, now)
       return btn(R, i)
     }
+    // WebHID supplement: raw reports can carry the D-pad, Capture and SYNC that the Gamepad API hides.
+    // Simple HID mode (report 0x3f) puts button bits in the first bytes. Bit layout is approximate;
+    // the probe on controller-detect will confirm the exact positions.
+    const hidBits = { up: false, down: false, left: false, right: false, capture: false, sync: false }
+    let hidDevice: HIDDevice | null = null
+    const hidDecode = (reportId: number, data: DataView) => {
+      if (reportId !== 0x3f || data.byteLength < 2) return
+      const b0 = data.getUint8(0)
+      const b1 = data.getUint8(1)
+      hidBits.up = !!(b0 & 0x01)
+      hidBits.down = !!(b0 & 0x02)
+      hidBits.left = !!(b0 & 0x04)
+      hidBits.right = !!(b0 & 0x08)
+      hidBits.capture = !!(b0 & 0x10)
+      hidBits.sync = !!(b1 & 0x01)
+    }
+    const hidStart = async () => {
+      if (!('hid' in navigator) || hidDevice) return
+      try {
+        const devices = await navigator.hid.requestDevice({
+          filters: [{ vendorId: 0x057e, productId: 0x2006 }, { vendorId: 0x057e, productId: 0x2007 }],
+        })
+        if (!devices.length) return
+        hidDevice = devices[0]
+        if (!hidDevice.opened) await hidDevice.open()
+        hidDevice.addEventListener('inputreport', (e) => hidDecode(e.reportId, e.data))
+      } catch { /* user cancelled or Android 10 has no OS HID path */ }
+    }
+
     // Joy-Con read. Both present: left stick from L, face buttons from R, shoulders/triggers from each half.
     // One present: that half's stick and buttons, as a sideways single Joy-Con.
     const joyconPressed = (b: PadButton) => {
@@ -222,8 +251,8 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
       const R = joycons.get('R')
       const both = !!L && !!R
       if (both) {
-        if (b === 'left' || b === 'right') return stickDir(L, b, JC_L_STICK)
-        if (b === 'up' || b === 'down') return stickDir(L, b, JC_L_STICK)
+        if (b === 'left' || b === 'right') return stickDir(L, b, JC_L_STICK) || hidBits[b]
+        if (b === 'up' || b === 'down') return stickDir(L, b, JC_L_STICK) || hidBits[b]
         const li = JC_L_BTN[b]
         if (li !== undefined && btn(L, li)) return true
         const ri = JC_R_BTN[b]
@@ -233,7 +262,7 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
       if (!half) return false
       // Single half: stick for directions, its own face/shoulder buttons.
       // Left half alone: the rail buttons stand in for RB/RT.
-      if (DIRECTIONS.has(b)) return stickDir(half, b, L ? JC_L_STICK : JC_R_STICK)
+      if (DIRECTIONS.has(b)) return stickDir(half, b, L ? JC_L_STICK : JC_R_STICK) || hidBits[b]
       const map = L ? { ...JC_L_BTN, ...JC_L_RAIL } : JC_R_BTN
       const i = map[b]
       return i !== undefined && btn(half, i)
@@ -362,6 +391,8 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
     const firstSync = () => {
       polled = true
       sync()
+      // WebHID needs a user gesture; the first button press on the page will have provided one
+      if ('hid' in navigator) hidStart()
     }
     const hasIdle = typeof window.requestIdleCallback === 'function'
     let wait = 0
