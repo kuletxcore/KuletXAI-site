@@ -92,8 +92,13 @@ export function joyconsOf<P extends { id: string }>(pads: P[]): Map<Half, P> {
 // Non-standard Android mapping from the controller-detect labeling session.
 // Left Joy-Con (2006): stick on axes 0/1, LB=4, LT=6, View=8, L3=10, rails=5/7.
 // Right Joy-Con (2007): A=1 B=0 X=3 Y=2, RB=5 RT=7 Menu=9 Screenshot=16, stick/touchpad on axes 2/3, click=11.
+// Left Joy-Con (2006): stick on axes 0/1, LB=4, LT=6, View=8, L3=10, rails=5/7.
+// D-pad and SYNC do not report as buttons on Android Chrome (non-standard mapping).
+// Right Joy-Con (2007): A=1 B=0 X=3 Y=2, RB=5 RT=7 Menu=9 Screenshot=16, stick/touchpad on axes 2/3, click=11.
 const JC_L_BTN: Partial<Record<PadButton, number>> = { lb: 4, lt: 6, select: 8 }
 const JC_R_BTN: Partial<Record<PadButton, number>> = { a: 1, b: 0, x: 3, y: 2, rb: 5, rt: 7, start: 9 }
+// Rails on the left half (5 nearer the pin, 7 farther) can stand in for RB/RT when only the left is connected
+const JC_L_RAIL: Partial<Record<PadButton, number>> = { rb: 5, rt: 7 }
 const JC_L_STICK = { x: 0, y: 1 } // left stick
 const JC_R_STICK = { x: 2, y: 3 } // right stick / touchpad edges on this Android
 
@@ -226,9 +231,10 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
       }
       const half = L ?? R
       if (!half) return false
-      // Single half: stick for directions, its own face/shoulder buttons
+      // Single half: stick for directions, its own face/shoulder buttons.
+      // Left half alone: the rail buttons stand in for RB/RT.
       if (DIRECTIONS.has(b)) return stickDir(half, b, L ? JC_L_STICK : JC_R_STICK)
-      const map = L ? JC_L_BTN : JC_R_BTN
+      const map = L ? { ...JC_L_BTN, ...JC_L_RAIL } : JC_R_BTN
       const i = map[b]
       return i !== undefined && btn(half, i)
     }
