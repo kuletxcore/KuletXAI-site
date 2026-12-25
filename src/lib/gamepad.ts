@@ -74,6 +74,29 @@ export function halvesOf<P extends { id: string }>(pads: P[]): Map<Half, P> {
   return out
 }
 
+// Nintendo Switch Joy-Cons on Android Chrome: each half is its own non-standard pad
+// (mapping empty). Left is 057e:2006, right is 057e:2007. Both present → one controller;
+// one present → that half works alone (sideways, like a single Joy-Con).
+const JOYCON_L = /Left Joy-Con|Product:\s*2006|\b2006\b/i
+const JOYCON_R = /Right Joy-Con|Product:\s*2007|\b2007\b/i
+
+export function joyconsOf<P extends { id: string }>(pads: P[]): Map<Half, P> {
+  const out = new Map<Half, P>()
+  for (const p of pads) {
+    if (JOYCON_L.test(p.id) && !JOYCON_R.test(p.id)) out.set('L', p)
+    else if (JOYCON_R.test(p.id)) out.set('R', p)
+  }
+  return out
+}
+
+// Non-standard Android mapping from the controller-detect labeling session.
+// Left Joy-Con (2006): stick on axes 0/1, LB=4, LT=6, View=8, L3=10, rails=5/7.
+// Right Joy-Con (2007): A=1 B=0 X=3 Y=2, RB=5 RT=7 Menu=9 Screenshot=16, stick/touchpad on axes 2/3, click=11.
+const JC_L_BTN: Partial<Record<PadButton, number>> = { lb: 4, lt: 6, select: 8 }
+const JC_R_BTN: Partial<Record<PadButton, number>> = { a: 1, b: 0, x: 3, y: 2, rb: 5, rt: 7, start: 9 }
+const JC_L_STICK = { x: 0, y: 1 } // left stick
+const JC_R_STICK = { x: 2, y: 3 } // right stick / touchpad edges on this Android
+
 export function kindOf(id: string): PadKind {
   if (GTNX_L.test(id) || GTNX_R.test(id)) return 'gtnx'
   // Xbox first: its name ("Xbox Wireless Controller") also contains "Wireless Controller"
@@ -164,6 +187,7 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
     const allPads = () => Array.from(navigator.getGamepads()).filter((p): p is Gamepad => !!p && p.connected)
     const firstPad = () => allPads()[0] ?? null
     let halves = new Map<Half, Gamepad>()
+    let joycons = new Map<Half, Gamepad>()
     // Touchpad edges on the right half: when each press began, and whether a click spoiled it
     const zones = new Map<number, { since: number; clicked: boolean; counted: boolean }>()
     const zoneTaps = new Set<number>() // edges released before they counted as held: down for one frame
@@ -185,6 +209,38 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
       if (btn(L, i)) return true
       if (ZONES.includes(i)) return zoneDown(i, now)
       return btn(R, i)
+    }
+    // Joy-Con read. Both present: left stick from L, face buttons from R, shoulders/triggers from each half.
+    // One present: that half's stick and buttons, as a sideways single Joy-Con.
+    const joyconPressed = (b: PadButton) => {
+      const L = joycons.get('L')
+      const R = joycons.get('R')
+      const both = !!L && !!R
+      if (both) {
+        if (b === 'left' || b === 'right') return stickDir(L, b, JC_L_STICK)
+        if (b === 'up' || b === 'down') return stickDir(L, b, JC_L_STICK)
+        const li = JC_L_BTN[b]
+        if (li !== undefined && btn(L, li)) return true
+        const ri = JC_R_BTN[b]
+        return ri !== undefined && btn(R, ri)
+      }
+      const half = L ?? R
+      if (!half) return false
+      // Single half: stick for directions, its own face/shoulder buttons
+      if (DIRECTIONS.has(b)) return stickDir(half, b, L ? JC_L_STICK : JC_R_STICK)
+      const map = L ? JC_L_BTN : JC_R_BTN
+      const i = map[b]
+      return i !== undefined && btn(half, i)
+    }
+    const stickDir = (p: Gamepad | undefined, b: PadButton, axes: { x: number; y: number }) => {
+      if (!p) return false
+      const x = p.axes[axes.x] ?? 0
+      const y = p.axes[axes.y] ?? 0
+      if (b === 'left') return x < -STICK
+      if (b === 'right') return x > STICK
+      if (b === 'up') return y < -STICK
+      if (b === 'down') return y > STICK
+      return false
     }
     const trackZones = (now: number) => {
       const R = halves.get('R')
@@ -212,6 +268,7 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
       if (!pad) {
         raf = 0
         halves = new Map()
+        joycons = new Map()
         zones.clear()
         zoneTaps.clear()
         held.clear()
@@ -222,10 +279,13 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
       const dt = lastFrame ? Math.min(50, now - lastFrame) : 16.7
       lastFrame = now
       // Chrome hands out snapshots, so the halves are re-read every frame
-      halves = halvesOf(allPads())
+      const pads = allPads()
+      halves = halvesOf(pads)
+      joycons = joyconsOf(pads)
       const split = halves.size > 0
+      const jc = joycons.size > 0
       if (split) trackZones(now)
-      const isDown = (b: PadButton) => (split ? gtnxPressed(b, now) : pressed(pad, b))
+      const isDown = (b: PadButton) => (jc ? joyconPressed(b) : split ? gtnxPressed(b, now) : pressed(pad, b))
       if (!primed) {
         primed = true
         for (const b of buttons) if (isDown(b)) held.set(b, Infinity)
@@ -253,8 +313,13 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
           repeats.delete(b)
         }
       }
-      // Split mode has no analog axes: the stick and touchpad are D-pads there, so up/down scrolls when asked to
-      const y = !split ? (pad.axes[1] ?? 0) : trigger || dpadScroll.current?.() ? Number(isDown('down')) - Number(isDown('up')) : 0
+      // Split mode has no analog axes: the stick and touchpad are D-pads there, so up/down scrolls when asked to.
+      // Joy-Cons: left stick (or the lone half's stick) drives scroll.
+      const y = jc
+        ? (joycons.get('L') ?? joycons.get('R'))?.axes[(joycons.get('L') ? JC_L_STICK : JC_R_STICK).y] ?? 0
+        : !split
+          ? (pad.axes[1] ?? 0)
+          : trigger || dpadScroll.current?.() ? Number(isDown('down')) - Number(isDown('up')) : 0
       if (Math.abs(y) > DEADZONE && scroller.current) {
         tiltSince ||= now
         const t = Math.min(1, (Math.abs(y) - DEADZONE) / (1 - DEADZONE))
@@ -270,12 +335,15 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
     const sync = () => {
       const pads = allPads()
       halves = halvesOf(pads)
+      joycons = joyconsOf(pads)
       const pad = pads[0] ?? null
       const info: PadInfo = !pad
         ? NO_PAD
-        : halves.size
-          ? { connected: true, kind: 'gtnx', model: halves.size === 2 ? 'GT NX' : `GT NX ${halves.has('L') ? 'left' : 'right'} half` }
-          : { connected: true, kind: kindOf(pad.id), model: modelOf(pad.id) }
+        : joycons.size
+          ? { connected: true, kind: 'switch', model: joycons.size === 2 ? 'Joy-Cons' : `Joy-Con ${joycons.has('L') ? 'left' : 'right'} half` }
+          : halves.size
+            ? { connected: true, kind: 'gtnx', model: halves.size === 2 ? 'GT NX' : `GT NX ${halves.has('L') ? 'left' : 'right'} half` }
+            : { connected: true, kind: kindOf(pad.id), model: modelOf(pad.id) }
       setState(info)
       publish(info)
       if (pad && !raf) raf = requestAnimationFrame(loop)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAD_LABEL, halvesOf, kindOf, modelOf } from '#/lib/gamepad'
+import { PAD_LABEL, halvesOf, joyconsOf, kindOf, modelOf } from '#/lib/gamepad'
 
 describe('kindOf', () => {
   it('reads Xbox before PlayStation, since Xbox names also say "Wireless Controller"', () => {
@@ -71,5 +71,28 @@ describe('halvesOf (GT NX split mode)', () => {
 
   it('reads the older Infinix name too', () => {
     expect(halvesOf([{ id: 'Infinix Controller-L' }]).has('L')).toBe(true)
+  })
+})
+
+
+describe('joyconsOf (Switch Joy-Con dual-mode)', () => {
+  const L = { id: 'Nintendo Switch Left Joy-Con (Vendor: 057e Product: 2006)' }
+  const R = { id: 'Nintendo Switch Right Joy-Con (Vendor: 057e Product: 2007)' }
+  const pro = { id: 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)' }
+
+  it('pairs both halves when both are present', () => {
+    const got = joyconsOf([L, R])
+    expect(got.get('L')).toBe(L)
+    expect(got.get('R')).toBe(R)
+  })
+
+  it('works with one half alone', () => {
+    expect([...joyconsOf([R]).keys()]).toEqual(['R'])
+    expect([...joyconsOf([L]).keys()]).toEqual(['L'])
+  })
+
+  it('ignores a Pro Controller and other pads', () => {
+    expect(joyconsOf([pro]).size).toBe(0)
+    expect(joyconsOf([L, pro]).get('L')).toBe(L)
   })
 })
