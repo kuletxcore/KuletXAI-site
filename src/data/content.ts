@@ -79,6 +79,8 @@ export const TRIMZ: TrimzSeries[] = [
   {
     slug: 'kuletxai-testing-grounds',
     key: 'testing-grounds',
+    logo: { src: '/titles/testing-grounds.webp', w: 1100, h: 619 },
+    tile: '/tiles/testing-grounds.webp',
     title: 'KuletXAI Testing Grounds',
     summary: 'A sandbox series, not tied to any storyline. Whatever gets cut ends up here.',
     poster: '/trimz/testing-grounds.webp',
