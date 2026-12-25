@@ -262,7 +262,7 @@ export function useGamepad(onPress: (b: PadButton) => void, onScroll?: (dy: numb
       if (!half) return false
       // Single half: stick for directions, its own face/shoulder buttons.
       // Left half alone: the rail buttons stand in for RB/RT.
-      if (DIRECTIONS.has(b)) return stickDir(half, b, L ? JC_L_STICK : JC_R_STICK) || hidBits[b]
+      if (DIRECTIONS.has(b)) return stickDir(half, b, L ? JC_L_STICK : JC_R_STICK) || hidBits[b as 'up' | 'down' | 'left' | 'right']
       const map = L ? { ...JC_L_BTN, ...JC_L_RAIL } : JC_R_BTN
       const i = map[b]
       return i !== undefined && btn(half, i)
